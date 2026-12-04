@@ -265,8 +265,18 @@ progEl.addEventListener('pointerup', endSeek); progEl.addEventListener('pointerc
 
 // ---------- volume ----------
 const dragging = new Set();
-document.addEventListener('pointerdown', (e) => { if (e.target.type === 'range') dragging.add(e.target); });
-const endDrag = () => setTimeout(() => dragging.clear(), 400);
+// a bolinha do slider só aparece com o dedo em cima (classe .touching) e some logo depois de soltar
+let touchingEl = null, touchT = null;
+document.addEventListener('pointerdown', (e) => {
+  if (e.target.type !== 'range') return;
+  dragging.add(e.target); clearTimeout(touchT);
+  if (touchingEl && touchingEl !== e.target) touchingEl.classList.remove('touching');
+  touchingEl = e.target; touchingEl.classList.add('touching');
+});
+const endDrag = () => {
+  setTimeout(() => dragging.clear(), 400);
+  clearTimeout(touchT); touchT = setTimeout(() => { if (touchingEl) touchingEl.classList.remove('touching'); touchingEl = null; }, 600);
+};
 document.addEventListener('pointerup', endDrag); document.addEventListener('pointercancel', endDrag);
 
 const master = $('master');

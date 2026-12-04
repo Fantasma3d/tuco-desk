@@ -103,8 +103,16 @@ body:not(.playing) .cover-wrap { transform: scale(.88); }
 input[type=range] { -webkit-appearance: none; appearance: none; flex: 1; height: 34px; background: transparent; margin: 0; touch-action: pan-y; }
 input[type=range]::-webkit-slider-runnable-track { height: 8px; border-radius: 4px;
   background: linear-gradient(90deg, rgb(var(--accent)) var(--p, 0%), rgba(255, 255, 255, .16) var(--p, 0%)); }
-input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -9px; border-radius: 50%;
-  background: #f4f4f6; box-shadow: 0 2px 10px rgba(0, 0, 0, .5); }
+/* bolinha escondida: só aparece enquanto o dedo está no slider, e é de vidro (transparente) */
+input[type=range]::-webkit-slider-runnable-track { transition: height .18s ease, margin .18s ease; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -10px; border-radius: 50%;
+  background: rgba(255, 255, 255, .22); border: 1px solid rgba(255, 255, 255, .55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 2px 12px rgba(0, 0, 0, .35);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  opacity: 0; transform: scale(.3); transition: opacity .18s ease, transform .18s ease; }
+input[type=range].touching::-webkit-slider-thumb { opacity: 1; transform: scale(1); }
+input[type=range].touching::-webkit-slider-runnable-track { height: 12px; border-radius: 6px; }
+input[type=range].touching::-webkit-slider-thumb { margin-top: -8px; }
 
 /* ---------- aba 1: painel ---------- */
 .mini { display: grid; grid-template-columns: 56px 1fr 44px; align-items: center; gap: 12px; padding: 10px 10px 14px; position: relative; overflow: hidden; }
