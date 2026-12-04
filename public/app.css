@@ -9,6 +9,8 @@
   --edge: rgba(255, 255, 255, .14);
   --nav-h: 76px;
   --safe-b: env(safe-area-inset-bottom, 0px);
+  --k: 1;                         /* tamanho dos cantos: maior com G2 (a curva contínua "come" menos o canto) */
+  --blur: 20px;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; background: #000; color: var(--text); overflow: hidden;
@@ -22,11 +24,11 @@ svg { width: 24px; height: 24px; fill: currentColor; display: block; }
   background: linear-gradient(180deg, var(--glass-hi), var(--glass) 40%);
   border: 1px solid var(--edge); border-bottom-color: rgba(255, 255, 255, .05);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 0 0 1px rgba(255, 255, 255, .03), 0 8px 30px rgba(0, 0, 0, .3);
-  border-radius: 24px; background-color: rgba(10, 10, 14, .32);
+  border-radius: calc(24px * var(--k)); background-color: rgba(10, 10, 14, .32);
 }
 
 /* desfoque real só onde aparece conteúdo por trás (pesa na GPU do celular) */
-.tabbar, .vol, #offline .glass { -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%); }
+.tabbar, .vol, #offline .glass { -webkit-backdrop-filter: blur(var(--blur)) saturate(160%); backdrop-filter: blur(var(--blur)) saturate(160%); }
 button, input, .tabbar { touch-action: manipulation; }
 #tab-now { perspective: 1100px; }
 .cover-wrap, .now-text { transform-style: preserve-3d; will-change: transform; }
@@ -62,7 +64,7 @@ main::-webkit-scrollbar { display: none; }
 /* ---------- aba 2: tocando agora ---------- */
 #tab-now { display: flex; flex-direction: column; align-items: center; }
 .now-head { font-size: 13px; color: var(--text2); letter-spacing: .04em; margin-bottom: 18px; }
-.cover-wrap { width: min(88vw, 54vh); aspect-ratio: 1; border-radius: 28px; position: relative; flex: none;
+.cover-wrap { width: min(88vw, 54vh); aspect-ratio: 1; border-radius: calc(28px * var(--k)); position: relative; flex: none;
   box-shadow: 0 30px 80px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .08); overflow: hidden; background: #0b0b0d;
   transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
 body:not(.playing) .cover-wrap { transform: scale(.88); }
@@ -106,7 +108,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px;
 
 /* ---------- aba 1: painel ---------- */
 .mini { display: grid; grid-template-columns: 56px 1fr 44px; align-items: center; gap: 12px; padding: 10px 10px 14px; position: relative; overflow: hidden; }
-.mini-cover { width: 56px; height: 56px; border-radius: 14px; object-fit: cover; background: #111; }
+.mini-cover { width: 56px; height: 56px; border-radius: calc(14px * var(--k)); object-fit: cover; background: #111; }
 .mini-cover:not([src^="data"]) { visibility: hidden; }
 .mini-text { min-width: 0; }
 .t1 { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -142,7 +144,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px;
 .apps { display: flex; flex-direction: column; gap: 12px; }
 .app { padding: 12px 14px 8px; }
 .app-head { display: flex; align-items: center; gap: 12px; }
-.badge { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-weight: 700; font-size: 18px; flex: none;
+.badge { width: 40px; height: 40px; border-radius: calc(12px * var(--k)); display: grid; place-items: center; font-weight: 700; font-size: 18px; flex: none;
   background: hsl(var(--h) 60% 50% / .25); color: hsl(var(--h) 80% 75%); border: 1px solid hsl(var(--h) 60% 60% / .3); }
 .app-name { flex: 1; min-width: 0; }
 .app-name .n { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -154,9 +156,9 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px;
 
 /* ---------- barra de abas ---------- */
 .tabbar { position: fixed; z-index: 5; left: 14px; right: 14px; bottom: calc(10px + var(--safe-b)); height: var(--nav-h);
-  display: flex; justify-content: space-around; align-items: center; border-radius: 32px; padding: 0 6px; transition: transform 2s ease; }
+  display: flex; justify-content: space-around; align-items: center; border-radius: calc(32px * var(--k)); padding: 0 6px; transition: transform 2s ease; }
 .tabbar button { flex: 1; height: calc(var(--nav-h) - 14px); display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 4px; color: var(--text3); font-size: 12px; border-radius: 24px; transition: color .25s, background .25s; }
+  gap: 4px; color: var(--text3); font-size: 12px; border-radius: calc(22px * var(--k)); transition: color .25s, background .25s; }
 .tabbar button.on { color: var(--text); background: rgba(255, 255, 255, .1); }
 .tabbar button.on svg { color: rgb(var(--accent)); }
 
@@ -171,9 +173,85 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px;
 .pair-card { padding: 28px 22px; text-align: center; max-width: 380px; }
 .pair-card p { color: var(--text2); }
 #code { font: 700 44px system-ui; width: 5.2ch; text-align: center; letter-spacing: .25em; padding: 8px 0 8px .25em; margin: 10px 0;
-  background: rgba(255, 255, 255, .06); color: var(--text); border: 1px solid var(--edge); border-radius: 16px; outline: 0; user-select: text; }
+  background: rgba(255, 255, 255, .06); color: var(--text); border: 1px solid var(--edge); border-radius: calc(16px * var(--k)); outline: 0; user-select: text; }
 .pill { display: block; margin: 12px auto 0; padding: 14px 40px; border-radius: 999px; background: rgb(var(--accent)); color: #000; font-weight: 700; }
 #pairMsg { color: #ff8b8b; min-height: 1.3em; }
 .chip { display: inline-flex; align-items: center; gap: 8px; margin: 14px 0 -8px; padding: 8px 14px 8px 10px; border-radius: 999px; font-size: 14px; color: var(--text2); }
 .chip svg { width: 20px; height: 20px; }
 .chip.on { color: var(--text); } .chip.on svg { color: rgb(var(--accent)); }
+
+/* ---------- aba 4: ajustes ---------- */
+.group { padding: 4px 0; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; min-height: 56px; }
+.row + .row { border-top: 1px solid rgba(255, 255, 255, .06); }
+.rt { font-size: 15px; min-width: 0; }
+.rt small { display: block; font-size: 12px; color: var(--text3); margin-top: 2px; }
+.seg { display: flex; flex: none; background: rgba(255, 255, 255, .07); border-radius: calc(12px * var(--k)); padding: 3px; gap: 2px; }
+.seg button { padding: 7px 10px; font-size: 13px; color: var(--text2); border-radius: calc(9px * var(--k)); transition: background .2s, color .2s; }
+.seg button.on { background: rgba(255, 255, 255, .16); color: var(--text); box-shadow: 0 1px 4px rgba(0, 0, 0, .3); }
+.swatches { display: flex; gap: 8px; flex: none; }
+.swatches button { width: 28px; height: 28px; border-radius: 50%; background: rgb(var(--c)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2); }
+.swatches .sw-cover { background: conic-gradient(#f87, #fd7, #7f9, #7cf, #c8f, #f87); }
+.swatches button.on { box-shadow: 0 0 0 2px #000, 0 0 0 4px var(--text); }
+.switch { position: relative; width: 50px; height: 30px; flex: none; text-transform: none; letter-spacing: 0; }
+.switch input { position: absolute; opacity: 0; inset: 0; margin: 0; z-index: 1; cursor: pointer; }
+.switch i { position: absolute; inset: 0; border-radius: 999px; background: rgba(255, 255, 255, .16); transition: background .2s; }
+.switch i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #f4f4f6;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .4); transition: transform .2s; }
+.switch input:checked + i { background: rgb(var(--accent)); }
+.switch input:checked + i::after { transform: translateX(20px); }
+.pill.small { margin: 0; padding: 8px 16px; font-size: 14px; }
+
+/* equalizador */
+.eq { padding: 12px 10px 10px; transition: opacity .3s; }
+.eq.off { opacity: .45; }
+.presets { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 0 2px 12px; }
+.presets::-webkit-scrollbar { display: none; }
+.presets button { flex: none; padding: 7px 14px; border-radius: 999px; font-size: 13px; color: var(--text2); background: rgba(255, 255, 255, .07); }
+.presets button.on { background: rgb(var(--accent)); color: #000; font-weight: 600; }
+.eq-graph { position: relative; height: 210px; }
+#eqCurve { position: absolute; left: 0; right: 0; top: 0; width: 100%; height: 170px; pointer-events: none; }
+.eq-bands { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(6, 1fr); }
+.band { display: flex; flex-direction: column; align-items: center; touch-action: none; position: relative; }
+.band .rail { position: relative; width: 4px; height: 150px; margin: 10px 0; border-radius: 2px; background: rgba(255, 255, 255, .1); }
+.band .rail::before { content: ""; position: absolute; left: -6px; right: -6px; top: 50%; height: 1px; background: rgba(255, 255, 255, .25); }
+.band .knob { position: absolute; left: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: #f4f4f6;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .5), 0 0 0 4px rgb(var(--accent) / .3); }
+.band .db { position: absolute; top: -6px; font-size: 11px; color: var(--text2); font-variant-numeric: tabular-nums; }
+.band .hz { font-size: 12px; color: var(--text3); }
+.band.drag .knob { transform: scale(1.15); }
+.eq-foot { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--text3); padding: 4px 6px 0; }
+.eq-status { margin-top: 10px; padding: 14px 16px; font-size: 14px; color: var(--text2); }
+.eq-status b { color: var(--text); }
+.eq-status ol { margin: 8px 0 4px; padding-left: 20px; }
+.eq-status li { margin: 4px 0; }
+.eq-status .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.eq-status .acts .pill { margin: 0; padding: 9px 16px; font-size: 14px; }
+.eq-status .acts .pill.ghost { background: rgba(255, 255, 255, .1); color: var(--text); }
+
+/* ---------- curvas G2 (contínuas, como no iOS) ----------
+   corner-shape: squircle = superelipse de grau 2. Como a curva contínua "come" menos o canto,
+   o raio cresce ~45% para o canto parecer do mesmo tamanho. Sem suporte (WebView antigo): cantos redondos normais. */
+@supports (corner-shape: squircle) {
+  html.corners-g2 { --k: 1.45; }
+  html.corners-g2 :is(.glass, .cover-wrap, .mini-cover, .badge, .tabbar button, #code, .seg, .seg button, .tile) { corner-shape: squircle; }
+  /* cápsulas e círculos ficam como estão (no iOS também são semicírculos perfeitos) */
+  html.corners-g2 :is(.vol, .todo-add, .chip, #offline .glass, .ctl.play, .icon-btn, .pill) { corner-shape: round; }
+}
+
+/* ---------- temas ---------- */
+html.theme-amoled .glass { background: #000; border-color: rgba(255, 255, 255, .13); box-shadow: none; }
+html.theme-amoled #backdrop, html.theme-graphite #backdrop { display: none; }
+html.theme-amoled .tabbar, html.theme-amoled .vol { -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.theme-graphite .glass { background: #1c1c1e; border-color: rgba(255, 255, 255, .06); box-shadow: none; }
+html.theme-graphite .tabbar { background: rgba(28, 28, 30, .94); -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.theme-graphite .vol { -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.no-backdrop #backdrop { display: none; }
+
+/* ---------- desempenho ---------- */
+html.blur-light { --blur: 8px; }
+html.blur-light .bd, html.blur-off .bd { filter: saturate(1.3) brightness(.8); transition: opacity .6s ease; } /* a capa já chega pequena: o "desfoque" sai de graça */
+html.blur-off .tabbar, html.blur-off .vol, html.blur-off #offline .glass { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: rgba(16, 16, 20, .88); }
+html.anim-reduced *, html.anim-reduced *::before, html.anim-reduced *::after { transition-duration: .15s !important; animation-duration: .15s !important; }
+html.anim-off *, html.anim-off *::before, html.anim-off *::after { transition: none !important; animation: none !important; }
+html.anim-off .cover-wrap, html.anim-off .now-text, html.anim-reduced .cover-wrap, html.anim-reduced .now-text { will-change: auto; transform-style: flat; }

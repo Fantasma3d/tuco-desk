@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#000000">
 <title>Tuco Desk</title>
 <link rel="stylesheet" href="/app.css">
+<script src="/boot.js"></script>
 </head>
 <body>
 <!-- fundo: capa desfocada (só aparece com música tocando) -->
@@ -63,12 +64,40 @@
     <div class="apps" id="apps"></div>
     <p class="hint" id="mixHint"></p>
   </section>
+
+  <!-- ABA 4: ajustes (aparência, desempenho, equalizador) -->
+  <section class="tab" id="tab-set" data-tab="3">
+    <h2 class="section-title">Equalizador <label class="switch"><input type="checkbox" id="eqOn"><i></i></label></h2>
+    <div class="eq glass" id="eqBox">
+      <div class="presets" id="eqPresets"></div>
+      <div class="eq-graph"><canvas id="eqCurve"></canvas><div class="eq-bands" id="eqBands"></div></div>
+      <div class="eq-foot"><span id="eqPre"></span><button class="text-btn" id="eqReset">zerar</button></div>
+    </div>
+    <div class="eq-status glass" id="eqStatus" hidden></div>
+
+    <h2 class="section-title">Aparência</h2>
+    <div class="group glass">
+      <div class="row"><div class="rt">Tema</div><div class="seg" data-pref="theme"><button data-v="glass">Vidro</button><button data-v="amoled">AMOLED</button><button data-v="graphite">Grafite</button></div></div>
+      <div class="row"><div class="rt">Cor de destaque</div><div class="swatches" data-pref="accent"><button data-v="cover" class="sw-cover" aria-label="Cor da capa"></button><button data-v="160 200 255" style="--c:160 200 255" aria-label="Azul"></button><button data-v="120 230 160" style="--c:120 230 160" aria-label="Verde"></button><button data-v="255 180 100" style="--c:255 180 100" aria-label="Laranja"></button><button data-v="255 130 180" style="--c:255 130 180" aria-label="Rosa"></button><button data-v="200 160 255" style="--c:200 160 255" aria-label="Lilás"></button></div></div>
+      <div class="row"><div class="rt">Cantos<small id="g2Info"></small></div><div class="seg" data-pref="corners"><button data-v="g2">G2 contínuo</button><button data-v="round">Redondo</button></div></div>
+      <div class="row"><div class="rt">Capa no fundo<small>Arte do álbum desfocada atrás de tudo</small></div><label class="switch"><input type="checkbox" data-pref="backdrop"><i></i></label></div>
+    </div>
+
+    <h2 class="section-title">Desempenho</h2>
+    <div class="group glass">
+      <div class="row"><div class="rt">Desfoque do vidro<small>O que mais pesa na GPU do celular</small></div><div class="seg" data-pref="blur"><button data-v="full">Normal</button><button data-v="light">Leve</button><button data-v="off">Sem</button></div></div>
+      <div class="row"><div class="rt">Animações</div><div class="seg" data-pref="anim"><button data-v="full">Completas</button><button data-v="reduced">Reduzidas</button><button data-v="off">Sem</button></div></div>
+      <div class="row"><div class="rt">Modo economia<small>Tudo no mínimo: sem desfoque, sem animação, sem capa</small></div><button class="pill small" id="ecoBtn">Aplicar</button></div>
+    </div>
+    <p class="hint" id="aboutLine"></p>
+  </section>
 </main>
 
 <nav class="tabbar glass" id="tabbar">
   <button data-go="0"><svg viewBox="0 0 24 24"><path d="M4 13h6V4H4zm0 7h6v-5H4zm8 0h8v-9h-8zm0-16v5h8V4z"/></svg><span>Painel</span></button>
   <button data-go="1"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-2 14.5v-9l6 4.5z"/></svg><span>Tocando</span></button>
   <button data-go="2"><svg viewBox="0 0 24 24"><path d="M6 3h2v6h2v2H8v10H6V11H4V9h2zm6 0h2v12h2v2h-2v4h-2v-4h-2v-2h2zm6 0h2v4h2v2h-2v12h-2V9h-2V7h2z"/></svg><span>Volume</span></button>
+  <button data-go="3"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.3 7.3 0 0 0-1.7-1L15 3.2h-4l-.4 2.7a7.3 7.3 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.3 7.3 0 0 0 1.7 1l.4 2.7h4l.4-2.7a7.3 7.3 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg><span>Ajustes</span></button>
 </nav>
 
 <!-- descanso (protege o AMOLED): tela quase toda preta, relógio que muda de lugar -->
@@ -86,6 +115,7 @@
   </div>
 </div>
 
+<script src="/eq.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

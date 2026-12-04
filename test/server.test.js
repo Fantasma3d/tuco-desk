@@ -44,6 +44,31 @@ test('comandos validam e limitam valores', async () => {
   assert.strictEqual((await handleCmd({ op: 'nada' })).ok, false);
 });
 
+test('equalizador: presets, pré-ganho e arquivo do Equalizer APO', async () => {
+  const EQ = require('../public/eq');
+  const fs = require('fs'), path = require('path');
+  const gm = EQ.PRESETS.find((p) => p.id === 'grave-medio');
+  assert.ok(gm.gains[2] > 0 && EQ.BANDS[2].f >= 280 && EQ.BANDS[2].f <= 350, 'médio entre 280 e 350 Hz com ganho');
+  assert.strictEqual(EQ.preamp([0, 0, 0, 0, 0, 0]), -0);
+  assert.ok(EQ.preamp(gm.gains) <= -3.5, 'pré-ganho cobre a soma das bandas');
+  assert.deepStrictEqual(EQ.clean([99, -99, 'x', 1.26]), [12, -12, 0, 1.5, 0, 0]);
+  assert.strictEqual((await handleCmd({ op: 'eqCheck' })).result.apo.writable, true);
+  const r = await handleCmd({ op: 'eqSet', preset: 'grave-medio', enabled: true });
+  assert.strictEqual(r.result.preset, 'grave-medio');
+  await new Promise((ok) => setTimeout(ok, 200));
+  const dir = r.result.apo.configPath;
+  const ours = fs.readFileSync(path.join(dir, 'tuco-desk.txt'), 'utf8');
+  assert.match(ours, /Preamp: -\d+\.\d dB/);
+  assert.match(ours, /Filter: ON PK Fc 310 Hz Gain 3\.5 dB Q 1\.2/);
+  assert.match(fs.readFileSync(path.join(dir, 'config.txt'), 'utf8'), /^Include: tuco-desk\.txt/m);
+  assert.strictEqual((await handleCmd({ op: 'eqSet', band: 9, value: 3 })).result.preset, 'grave-medio', 'banda inválida é ignorada');
+  assert.strictEqual((await handleCmd({ op: 'eqOpen', what: 'qualquer' })).ok, true); // simulado
+  await handleCmd({ op: 'eqSet', enabled: false });
+  await new Promise((ok) => setTimeout(ok, 200));
+  assert.doesNotMatch(fs.readFileSync(path.join(dir, 'tuco-desk.txt'), 'utf8'), /Filter:/);
+  assert.strictEqual(fs.readFileSync(path.join(dir, 'config.txt'), 'utf8').match(/Include/g).length, 1, 'não repete o Include');
+});
+
 test('HTTP: painel, API e bloqueios', async () => {
   await new Promise((r) => (server.listening ? r() : server.once('listening', r)));
   assert.strictEqual((await req('GET', '/')).code, 200);
