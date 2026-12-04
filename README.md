@@ -2,140 +2,148 @@
 
 # Tuco Desk
 
-**Transforme um celular Android parado na gaveta num painel de controle de mesa para o seu PC com Windows.**
+**Turn a spare Android phone into a desk control panel for your Windows PC.**
 
-Volume geral e por app, controle de mídia com a capa da música, monitor da GPU NVIDIA e lista de tarefas, tudo pelo cabo USB, sem depuração USB e sem ADB.
+Master and per-app volume, media controls with album art, a system-wide equalizer, a live NVIDIA GPU monitor and a to-do list. All over the USB cable, with no USB debugging and no ADB.
 
-[![Baixar APK](https://img.shields.io/github/v/release/Fantasma3d/tuco-desk?label=baixar%20APK&logo=android&color=a855f7)](https://github.com/Fantasma3d/tuco-desk/releases/latest)
-[![Testes](https://github.com/Fantasma3d/tuco-desk/actions/workflows/testes.yml/badge.svg)](https://github.com/Fantasma3d/tuco-desk/actions/workflows/testes.yml)
-[![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue)](LICENSE)
+[![Download APK](https://img.shields.io/github/v/release/Fantasma3d/tuco-desk?label=download%20APK&logo=android&color=a855f7)](https://github.com/Fantasma3d/tuco-desk/releases/latest)
+[![Tests](https://github.com/Fantasma3d/tuco-desk/actions/workflows/testes.yml/badge.svg)](https://github.com/Fantasma3d/tuco-desk/actions/workflows/testes.yml)
+[![MIT License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 ![Windows 10/11](https://img.shields.io/badge/PC-Windows%2010%2F11-0078d4?logo=windows)
-![Android 8+](https://img.shields.io/badge/celular-Android%208%2B-3ddc84?logo=android&logoColor=white)
+![Android 8+](https://img.shields.io/badge/phone-Android%208%2B-3ddc84?logo=android&logoColor=white)
 
-<img src="docs/img/banner.jpg" alt="Telas do Tuco Desk: painel com GPU e tarefas, música tocando e volume por app" width="860">
+<img src="docs/img/banner.jpg" alt="Tuco Desk screens: dashboard with GPU and tasks, now playing, per-app volume, and settings with the equalizer" width="900">
 
-[English summary below](#english)
+🇧🇷 [Resumo em português](#português)
 
 </div>
 
-## O que ele faz
+## Features
 
 | | |
 |---|---|
-| 🎚️ **Volume** | Volume geral exato e um controle separado para cada app que está tocando som (Chrome, Spotify, Discord...). |
-| 🎵 **Tocando agora** | Capa, título, artista e barra de tempo de qualquer player que aparece no Windows. Tocar, pausar, avançar, voltar e tocar na barra para pular. |
-| 📊 **Monitor da GPU** | Uso, consumo em watts, temperatura e VRAM de placas NVIDIA, com gráfico ao vivo. |
-| ✅ **Tarefas** | Uma lista de afazeres simples, guardada no PC. |
-| 🎛️ **Equalizador** | 6 bandas (60 Hz a 10 kHz) com presets, valendo para o som do PC inteiro via [Equalizer APO](https://sourceforge.net/projects/equalizerapo/). |
-| ⚙️ **Ajustes** | Tema (Vidro, AMOLED, Grafite), cor de destaque, cantos G2 contínuos como no iOS e opções de desempenho (desfoque, animações, modo economia). |
-| 🔌 **Só o cabo** | O celular conversa com o PC pela rede do **tethering USB**. Não precisa de Wi-Fi, depuração USB nem ADB. |
-| 🌑 **Feito para ficar ligado** | Visual escuro de vidro, tela sempre acesa, brilho automático e cuidado com marcas em telas AMOLED. |
+| 🎚️ **Volume** | Exact master volume plus a separate slider for every app playing sound (Chrome, Spotify, Discord...). |
+| 🎵 **Now playing** | Album art, title, artist and progress bar from any player Windows knows about. Play, pause, skip, and tap the bar to seek. |
+| 🎛️ **Equalizer** | 6 bands (60 Hz to 10 kHz) with presets, applied to the whole PC through [Equalizer APO](https://sourceforge.net/projects/equalizerapo/). |
+| 📊 **GPU monitor** | Usage, power draw in watts, temperature and VRAM for NVIDIA cards, with live sparklines. |
+| ✅ **To-do list** | A simple task list, stored on the PC. |
+| ⚙️ **Settings** | Themes (Glass, AMOLED, Graphite), accent color, continuous G2 corners like iOS, blurred album art backdrop, and performance options (blur, animations, battery saver). |
+| 🔌 **Just the cable** | The phone talks to the PC over the **USB tethering** network. No Wi-Fi, no USB debugging, no ADB. |
+| 🌑 **Built to stay on** | Dark glass look, screen always on, automatic brightness from the light sensor, and care for AMOLED burn-in. |
 
-## Como instalar
+## Installation
 
-Você precisa de um PC com **Windows 10 ou 11** e um celular **Android 8 ou mais novo** com cabo USB.
+You need a PC running **Windows 10 or 11** and a phone running **Android 8 or newer**, plus a USB cable.
 
-### 1. No PC
+### 1. On the PC
 
-1. Instale o [Node.js](https://nodejs.org) (versão LTS, 20 ou mais nova).
-2. Na [última release](https://github.com/Fantasma3d/tuco-desk/releases/latest), baixe o **Source code (zip)** e extraia numa pasta fixa (por exemplo `Documentos\TucoDesk`).
-3. Dê dois cliques em **`Iniciar-Tuco.bat`**. O Tuco abre escondido, com um ícone **T** na bandeja, perto do relógio.
-4. Na primeira vez o Firewall do Windows pergunta se pode liberar o Node.js: permita em **redes privadas e públicas** (a rede do tethering costuma aparecer como pública).
+1. Install [Node.js](https://nodejs.org) (LTS, version 20 or newer).
+2. From the [latest release](https://github.com/Fantasma3d/tuco-desk/releases/latest), download **Source code (zip)** and extract it to a permanent folder (for example `Documents\TucoDesk`).
+3. Double-click **`Iniciar-Tuco.bat`**. Tuco Desk starts hidden, with a **T** icon in the system tray next to the clock.
+4. The first time, Windows Firewall asks whether to allow Node.js: allow it on **both private and public networks** (the tethering network usually shows up as public).
 
-Ele se coloca sozinho para iniciar com o Windows. Dá para desligar isso no menu do ícone.
+It adds itself to Windows startup. You can turn that off from the tray menu.
 
-### 2. No celular
+### 2. On the phone
 
-1. Baixe o **`TucoDesk-*.apk`** da [última release](https://github.com/Fantasma3d/tuco-desk/releases/latest) e instale (o Android vai pedir para permitir apps de fontes desconhecidas).
-2. Ligue o celular no PC pelo cabo e ative **Configurações › Conexões › Ancoragem › Ancoragem USB** (o nome muda um pouco entre marcas).
-3. Abra o Tuco Desk. Ele acha o PC sozinho e pede um **código de 4 dígitos**: clique duas vezes no ícone da bandeja para ver o código.
+1. Download **`TucoDesk-*.apk`** from the [latest release](https://github.com/Fantasma3d/tuco-desk/releases/latest) and install it (Android will ask you to allow installs from unknown sources).
+2. Plug the phone into the PC and turn on **Settings › Connections › Mobile Hotspot and Tethering › USB tethering** (the exact name varies by brand).
+3. Open Tuco Desk. It finds the PC by itself and asks for a **4-digit code**: double-click the tray icon to see it.
 
-Pronto. O pareamento fica guardado, e da próxima vez o painel abre direto.
+That's it. The pairing is saved, so next time the panel opens straight away.
 
-## Equalizador
+## Equalizer
 
-O Windows não tem um equalizador para o som todo, então o Tuco Desk usa o **Equalizer APO** (grátis e de código aberto), que entra no caminho do áudio do Windows. O app escreve um arquivo `tuco-desk.txt` na pasta `config` do Equalizer APO e põe uma linha `Include: tuco-desk.txt` no `config.txt`. O Equalizer APO relê sozinho, então o som muda na hora, e o pré-ganho é calculado para nunca estourar.
+Windows has no built-in system-wide equalizer, so Tuco Desk uses **Equalizer APO** (free and open source), which hooks into the Windows audio path. The app writes a `tuco-desk.txt` file to Equalizer APO's `config` folder and adds an `Include: tuco-desk.txt` line to `config.txt`. Equalizer APO reloads it on its own, so the sound changes instantly, and the preamp is calculated so it never clips.
 
-1. Instale o [Equalizer APO](https://sourceforge.net/projects/equalizerapo/). Na janela **Configurator**, marque o fone ou caixa que você usa. Reinicie o PC.
-2. Na aba **Ajustes** do celular, ligue o equalizador. Se o Windows não deixar escrever na pasta, toque em **Liberar** e confirme o aviso no PC (uma vez só).
+1. Install [Equalizer APO](https://sourceforge.net/projects/equalizerapo/). In the **Configurator** window, tick the headphones or speakers you use. Restart the PC.
+2. In the phone's **Ajustes** (Settings) tab, turn the equalizer on. If Windows won't let it write to the folder, tap **Liberar** (Allow) and confirm the prompt on the PC (only once).
 
-## Menu da bandeja
+## Tray menu
 
-Clique com o botão direito no ícone **T**:
+Right-click the **T** icon:
 
-- **Código de pareamento** para ligar um celular novo
-- **Pausar / retomar** o servidor
-- **Iniciar com o Windows** (liga e desliga)
-- **Desparear celulares**
-- **Abrir log** (`%LOCALAPPDATA%\TucoDesk\servidor.log`)
-- **Sair**
+- **Pairing code** to connect a new phone
+- **Pause / resume** the server
+- **Start with Windows** (toggle)
+- **Unpair phones**
+- **Open log** (`%LOCALAPPDATA%\TucoDesk\servidor.log`)
+- **Quit**
 
-## Problemas comuns
+The menu and the phone UI are in Portuguese for now.
+
+## Troubleshooting
 
 <details>
-<summary><b>O celular não acha o PC</b></summary>
+<summary><b>The phone can't find the PC</b></summary>
 
-- Confira se a ancoragem USB está ligada (o PC deve mostrar uma conexão de rede nova).
-- Veja se o ícone do Tuco está na bandeja e não está pausado.
-- Libere o Node.js no Firewall do Windows em redes **públicas** também: *Painel de Controle › Firewall do Windows › Permitir um aplicativo*.
+- Check that USB tethering is on (the PC should show a new network connection).
+- Make sure the Tuco icon is in the tray and not paused.
+- Allow Node.js in Windows Firewall on **public** networks too: *Control Panel › Windows Defender Firewall › Allow an app*.
 </details>
 
 <details>
-<summary><b>"Node.js não encontrado"</b></summary>
+<summary><b>"Node.js não encontrado" (Node.js not found)</b></summary>
 
-Instale o Node.js LTS em [nodejs.org](https://nodejs.org) e abra o `Iniciar-Tuco.bat` de novo.
+Install Node.js LTS from [nodejs.org](https://nodejs.org) and run `Iniciar-Tuco.bat` again.
 </details>
 
 <details>
-<summary><b>O monitor da GPU fica vazio</b></summary>
+<summary><b>The GPU monitor is empty</b></summary>
 
-O monitor usa o `nvidia-smi`, que vem com o driver da NVIDIA. Placas AMD e Intel ainda não são suportadas.
+The monitor uses `nvidia-smi`, which ships with the NVIDIA driver. AMD and Intel GPUs aren't supported yet.
 </details>
 
-## Como funciona
+<details>
+<summary><b>The equalizer doesn't change the sound</b></summary>
+
+Open Equalizer APO's **Configurator** (there's a button for it in the Ajustes tab), tick the device you're listening on, and restart the PC.
+</details>
+
+## How it works
 
 ```
- Celular Android                          PC com Windows
-┌──────────────────┐   tethering USB    ┌───────────────────────────────┐
-│ App Tuco Desk    │ ◄────────────────► │ Servidor Node.js (porta 8770) │
-│ (WebView, tela   │  HTTP + SSE        │  ├─ volume: Core Audio (PS)   │
-│  cheia, sempre   │  descoberta UDP    │  ├─ mídia: SMTC (PS)          │
-│  acesa)          │  (porta 8771)      │  ├─ GPU: nvidia-smi           │
-└──────────────────┘                    │  └─ ícone na bandeja (PS)     │
+ Android phone                            Windows PC
+┌──────────────────┐   USB tethering    ┌───────────────────────────────┐
+│ Tuco Desk app    │ ◄────────────────► │ Node.js server (port 8770)    │
+│ (full-screen     │  HTTP + SSE        │  ├─ volume: Core Audio (PS)   │
+│  WebView, screen │  UDP discovery     │  ├─ media: SMTC (PS)          │
+│  always on)      │  (port 8771)       │  ├─ EQ: Equalizer APO config  │
+└──────────────────┘                    │  ├─ GPU: nvidia-smi           │
+                                        │  └─ tray icon (PS)            │
                                         └───────────────────────────────┘
 ```
 
-- **`server/`**: servidor Node.js **sem dependências**. Só aceita conexões do próprio PC e de redes privadas, e cada celular precisa parear uma vez com o código de 4 dígitos (depois recebe um token).
-- **`server/ps/`**: workers em PowerShell para o áudio do Windows (Core Audio, com alternativa `IChannelAudioVolume` para builds do Windows 11 que não expõem `ISimpleAudioVolume`), teclas de mídia e "tocando agora" (SMTC).
-- **`public/`**: a interface que aparece no celular (HTML, CSS e JS puros).
-- **`android/`**: app Android leve em Java (WebView) que descobre o PC, guarda o pareamento e mantém a tela ligada.
-- **`tray/`**: ícone da bandeja do Windows que roda o servidor escondido.
+- **`server/`**: a Node.js server with **zero dependencies**. It only accepts connections from the PC itself and from private networks, and each phone has to pair once with the 4-digit code (it then gets a token).
+- **`server/ps/`**: PowerShell workers for Windows audio (Core Audio, falling back to `IChannelAudioVolume` on Windows 11 builds that don't expose `ISimpleAudioVolume`), media keys and now playing (SMTC).
+- **`server/eq.js`**: writes the equalizer settings for Equalizer APO.
+- **`public/`**: the UI shown on the phone (plain HTML, CSS and JS).
+- **`android/`**: a lightweight Java Android app (WebView) that discovers the PC, keeps the pairing and keeps the screen on.
+- **`tray/`**: the Windows tray icon that runs the server in the background.
 
-## Para desenvolvedores
+## Development
 
 ```bash
-npm start   # fora do Windows roda em modo simulado: abra http://localhost:8770
+npm start   # outside Windows it runs in mock mode: open http://localhost:8770
 npm test
 ```
 
-O APK é compilado pelo GitHub Actions (`.github/workflows/apk.yml`) a cada push na `main` que mexe em `android/`, e publicado como release. A chave de assinatura não fica no repositório: o workflow lê os segredos `TUCO_KEYSTORE_B64` e `TUCO_KEY_PASSWORD`. Em forks, sem esses segredos, o APK sai assinado com a chave de debug.
+The APK is built by GitHub Actions (`.github/workflows/apk.yml`) on every push to `main` that touches `android/`, and published as a release. The signing key is not in the repository: the workflow reads the `TUCO_KEYSTORE_B64` and `TUCO_KEY_PASSWORD` secrets. On forks without those secrets, the APK is signed with the debug key.
 
-Contribuições são bem-vindas: abra uma issue ou um pull request.
+Contributions are welcome: open an issue or a pull request.
 
-## Licença
+## License
 
 [MIT](LICENSE) © Fantasma3d
 
 ---
 
-<a id="english"></a>
+<a id="português"></a>
 
-## English
+## 🇧🇷 Português
 
-**Tuco Desk** turns a spare Android phone into a desk control panel for your Windows PC: master and per-app volume, media controls with album art, a live NVIDIA GPU monitor (usage, watts, temperature, VRAM) and a to-do list.
+O **Tuco Desk** transforma um celular Android parado na gaveta num painel de controle de mesa para o seu PC com Windows: volume geral e por app, controle de mídia com a capa da música, equalizador de 6 bandas para o PC inteiro (via Equalizer APO), monitor da GPU NVIDIA e lista de tarefas. O celular conversa com o PC pelo **tethering USB**, então não precisa de Wi-Fi, depuração USB nem ADB. A interface é em português.
 
-The phone talks to the PC over **USB tethering**, so it needs no Wi-Fi, no USB debugging and no ADB.
+**Como instalar:** no PC, instale o [Node.js LTS](https://nodejs.org), baixe o **Source code (zip)** da [última release](https://github.com/Fantasma3d/tuco-desk/releases/latest), extraia e dê dois cliques em `Iniciar-Tuco.bat` (aparece um ícone **T** na bandeja; libere o Node.js no Firewall em redes públicas também). No celular, instale o `TucoDesk-*.apk` da mesma release, ligue a **Ancoragem USB** e abra o app. Ele acha o PC sozinho e pede o código de 4 dígitos que aparece quando você clica duas vezes no ícone da bandeja.
 
-**Install:** install [Node.js LTS](https://nodejs.org) on the PC, download the **Source code (zip)** from the [latest release](https://github.com/Fantasma3d/tuco-desk/releases/latest), extract it and run `Iniciar-Tuco.bat` (a tray icon appears; allow Node.js on public networks in the firewall). On the phone, install the `TucoDesk-*.apk` from the same release, turn on USB tethering and open the app. It finds the PC by itself and asks for the 4-digit code shown when you double-click the tray icon.
-
-The UI is in Portuguese. Licensed under [MIT](LICENSE).
+Para usar o equalizador, instale o [Equalizer APO](https://sourceforge.net/projects/equalizerapo/), marque seu fone ou caixa no Configurator, reinicie o PC e ligue o equalizador na aba **Ajustes**.
