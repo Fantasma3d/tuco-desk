@@ -61,7 +61,7 @@ while ($true) {
   try {
     $s = $mgr.GetCurrentSession()
     if (-not $s) {
-      if ($lastKey -ne 'none' -or $tick % 5 -eq 0) { Emit @{ playing = $false; none = $true }; $lastKey = 'none' }
+      if ($lastKey -ne 'none' -or $tick % 15 -eq 0) { Emit @{ playing = $false; none = $true }; $lastKey = 'none' }
     } else {
       $p = Await ($s.TryGetMediaPropertiesAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties])
       $pb = $s.GetPlaybackInfo(); $tl = $s.GetTimelineProperties()
@@ -76,7 +76,7 @@ while ($true) {
       $status = [string]$pb.PlaybackStatus
       $key = $songKey + '|' + $status
       $newCover = ($curCoverId -ne $coverSent)
-      if ($key -ne $lastKey -or $newCover -or $tick % 5 -eq 0) {
+      if ($key -ne $lastKey -or $newCover -or $tick % 15 -eq 0) {
         $o = @{
           app = [string]$s.SourceAppUserModelId; title = [string]$p.Title; artist = [string]$p.Artist; album = [string]$p.AlbumTitle
           playing = ($status -eq 'Playing'); status = $status
@@ -90,5 +90,5 @@ while ($true) {
     }
   } catch { Emit @{ error = [string]$_.Exception.Message } }
   $tick++
-  Start-Sleep -Milliseconds 1000
+  Start-Sleep -Milliseconds 350
 }

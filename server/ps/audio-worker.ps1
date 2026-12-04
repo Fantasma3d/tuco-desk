@@ -150,6 +150,8 @@ namespace Tuco {
     public static void SetMasterMute(bool m) { Mta(() => { Endpoint().SetMute(m, ref Ctx); return 0; }); }
 
     static Dictionary<uint, float> FakeMute = new Dictionary<uint, float>();
+    class ProcInfo { public string name; public string title; public DateTime at; }
+    static Dictionary<uint, ProcInfo> Procs = new Dictionary<uint, ProcInfo>();
 
     static List<KeyValuePair<AppSession, AppVol>> Raw() {
       var list = new List<KeyValuePair<AppSession, AppVol>>();
@@ -171,12 +173,23 @@ namespace Tuco {
         a.name = a.system ? "Sons do sistema" : "";
         a.title = "";
         if (!a.system) {
-          try {
-            Process p = Process.GetProcessById((int)a.pid);
-            a.name = !string.IsNullOrEmpty(dn) && !dn.StartsWith("@") ? dn : p.ProcessName;
-            try { if (!string.IsNullOrEmpty(p.MainModule.FileVersionInfo.FileDescription)) a.name = p.MainModule.FileVersionInfo.FileDescription; } catch { }
-            a.title = p.MainWindowTitle;
-          } catch { a.name = string.IsNullOrEmpty(dn) ? ("PID " + a.pid) : dn; }
+          // nome do processo e titulo da janela ficam em cache (ler o executavel a cada chamada e lento)
+          ProcInfo pi;
+          if (!Procs.TryGetValue(a.pid, out pi) || (DateTime.UtcNow - pi.at).TotalSeconds > 4) {
+            if (pi == null) pi = new ProcInfo();
+            pi.at = DateTime.UtcNow;
+            try {
+              Process p = Process.GetProcessById((int)a.pid);
+              if (pi.name == null) {
+                pi.name = !string.IsNullOrEmpty(dn) && !dn.StartsWith("@") ? dn : p.ProcessName;
+                try { if (!string.IsNullOrEmpty(p.MainModule.FileVersionInfo.FileDescription)) pi.name = p.MainModule.FileVersionInfo.FileDescription; } catch { }
+              }
+              pi.title = p.MainWindowTitle;
+            } catch { if (pi.name == null) pi.name = string.IsNullOrEmpty(dn) ? ("PID " + a.pid) : dn; }
+            Procs[a.pid] = pi;
+            if (Procs.Count > 300) Procs.Clear();
+          }
+          a.name = pi.name; a.title = pi.title ?? "";
         }
         AppVol vol = new AppVol();
         vol.simple = s as ISimpleAudioVolume;

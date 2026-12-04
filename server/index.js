@@ -31,6 +31,9 @@ function setState(key, value) { state[key] = value; broadcast(key, value); }
 const audio = MOCK ? new MockAudio() : new RpcWorker('audio-worker.ps1');
 audio.on('exit', (code, err) => console.warn('[audio] worker saiu', code, err && err.slice(-300)));
 audio.start();
+// teclas de mídia num worker separado: não esperam a leitura de volume terminar
+const keys = MOCK ? audio : new RpcWorker('keys-worker.ps1');
+if (!MOCK) keys.start();
 // lê o volume assim que o worker fica pronto (e de novo se ele reiniciar)
 audio.on('message', (m) => { if (m.ready) audioCall('state'); });
 
@@ -111,7 +114,7 @@ async function handleCmd(c) {
       return pid === null || v === null ? bad() : audioCall('setApp', { pid, value: v });
     }
     case 'muteApp': { const pid = int(c.pid, 0, 2 ** 31); return pid === null ? bad() : audioCall('muteApp', { pid, value: !!c.value }); }
-    case 'media': return MEDIA_KEYS.has(c.key) ? audio.call('media', { key: c.key }) : bad();
+    case 'media': return MEDIA_KEYS.has(c.key) ? keys.call('media', { key: c.key }) : bad();
     case 'todoAdd': case 'todoToggle': case 'todoDelete': case 'todoClearDone': return todoCmd(c);
     default: return bad();
   }
@@ -233,7 +236,7 @@ server.on('error', (e) => {
 });
 
 async function shutdown() {
-  audio.stop(); media.stop(); gpu.stop(); discovery.stop();
+  audio.stop(); if (keys !== audio) keys.stop(); media.stop(); gpu.stop(); discovery.stop();
   process.exit(0);
 }
 process.on('SIGINT', shutdown);

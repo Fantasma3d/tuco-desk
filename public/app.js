@@ -46,7 +46,25 @@ let startTab = 1; try { startTab = +(localStorage.getItem('tab') ?? 1); } catch 
 requestAnimationFrame(() => { go(startTab, false); markTab(); });
 
 // ---------- mídia ----------
-document.querySelectorAll('[data-key]').forEach((b) => { b.onclick = () => cmd({ op: 'media', key: b.dataset.key }); });
+// resposta imediata na tela; o PC confirma depois
+let optimistic = null; // { playing, until }
+document.querySelectorAll('[data-key]').forEach((b) => {
+  b.onclick = () => {
+    const k = b.dataset.key;
+    if (k === 'playpause') {
+      const now = !document.body.classList.contains('playing');
+      optimistic = { playing: now, until: Date.now() + 2000 };
+      document.body.classList.toggle('playing', now);
+      if (S.media) { S.media.pos = curPos(); S.media.at = Date.now(); S.media.playing = now; }
+    } else {
+      document.body.classList.add('skipping');
+      clearTimeout(window.skipT); window.skipT = setTimeout(() => document.body.classList.remove('skipping'), 1800);
+    }
+    if (navigator.vibrate) navigator.vibrate(8);
+    cmd({ op: 'media', key: k });
+  };
+});
+function curPos() { const m = S.media || {}; let p = m.pos || 0; if (m.playing && m.at) p += (Date.now() - m.at) / 1000; return Math.min(p, m.dur || p); }
 
 function accentFrom(dataUrl) {
   const img = new Image();
@@ -73,7 +91,11 @@ let lastCover = null;
 function renderMedia() {
   const m = S.media || {};
   const has = !!(m.title && !m.none);
+  // enquanto o PC não confirma o play/pausa, mantém o que o toque mostrou
+  if (optimistic && Date.now() < optimistic.until && m.playing !== optimistic.playing) m.playing = optimistic.playing;
+  else optimistic = null;
   document.body.classList.toggle('playing', !!m.playing);
+  if (m.title !== renderMedia.lastTitle) { renderMedia.lastTitle = m.title; document.body.classList.remove('skipping'); }
   $('title').textContent = has ? m.title : 'Nada tocando';
   $('artist').textContent = has ? (m.artist || '') : '';
   $('miniTitle').textContent = has ? m.title : 'Nada tocando';
@@ -101,9 +123,7 @@ function appName(id) {
 function tickProgress() {
   const m = S.media || {};
   if (!m.dur) { $('prog').style.width = '0'; $('miniProg').style.width = '0'; $('tPos').textContent = '0:00'; $('tDur').textContent = '0:00'; return; }
-  let pos = m.pos || 0;
-  if (m.playing && m.at) pos += (Date.now() - m.at) / 1000;
-  pos = Math.min(pos, m.dur);
+  const pos = curPos();
   const pct = (pos / m.dur * 100).toFixed(2) + '%';
   $('prog').style.width = pct; $('miniProg').style.width = pct;
   $('tPos').textContent = fmt(pos); $('tDur').textContent = fmt(m.dur);
@@ -276,7 +296,8 @@ function connect() {
   };
   const on = (name, fn) => es.addEventListener(name, (e) => { lastOk = Date.now(); S[name] = JSON.parse(e.data); fn(); });
   on('audio', renderAudio);
-  on('media', renderMedia);
+  // o relógio do PC e o do celular podem não bater: conta o tempo a partir da chegada
+  es.addEventListener('media', (e) => { lastOk = Date.now(); const m = JSON.parse(e.data); m.at = Date.now(); S.media = m; renderMedia(); });
   on('gpu', renderGpu);
   on('todos', renderTodos);
 }
