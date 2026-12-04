@@ -9,5 +9,22 @@
     "mock": "node server/index.js",
     "test": "node test/server.test.js"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Fantasma3d/tuco-desk.git"
+  },
+  "keywords": [
+    "android",
+    "windows",
+    "stream-deck",
+    "desk-assistant",
+    "volume-mixer",
+    "media-control",
+    "nvidia",
+    "usb-tethering"
+  ]
 }
