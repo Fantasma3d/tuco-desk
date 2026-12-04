@@ -11,6 +11,13 @@ const crypto = require('crypto');
 const { MockAudio, MockMedia } = require('./mock');
 const { GpuMonitor, MockGpu } = require('./gpu');
 
+// rodando pela bandeja (sem janela): manda o que seria impresso para um arquivo de log
+if (process.env.TUCO_LOG) {
+  const out = fs.createWriteStream(process.env.TUCO_LOG, { flags: 'a' });
+  const w = (lvl) => (...a) => out.write(`[${new Date().toLocaleTimeString()}] ${lvl}${a.map((x) => (typeof x === 'string' ? x : require('util').inspect(x))).join(' ')}\n`);
+  console.log = w(''); console.warn = w('aviso: '); console.error = w('erro: ');
+}
+
 const PORT = Number(process.env.TUCO_PORT) || 8770;
 const IS_WIN = process.platform === 'win32';
 const MOCK = !IS_WIN || process.env.TUCO_MOCK === '1';
@@ -207,6 +214,18 @@ const server = http.createServer(async (req, res) => {
       if (!token) return sendJson(res, 403, { ok: false, error: 'código errado' });
       res.setHeader('Set-Cookie', `tuco=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=315360000`);
       return sendJson(res, 200, { ok: true, token });
+    }
+    // controle local, só do próprio PC (usado pelo ícone da bandeja)
+    if (p.startsWith('/api/local/')) {
+      if (!isLoopback(req.socket.remoteAddress)) return sendJson(res, 403, bad());
+      if (req.method === 'GET' && p === '/api/local/status') return sendJson(res, 200, { ok: true, code: pairing.code, clients: clients.size, paired: pairing.devices.length, port: PORT });
+      if (req.method === 'POST' && p === '/api/local/quit' && /^application\/json/.test(req.headers['content-type'] || '')) {
+        sendJson(res, 200, { ok: true }); setTimeout(shutdown, 50); return;
+      }
+      if (req.method === 'POST' && p === '/api/local/forget' && /^application\/json/.test(req.headers['content-type'] || '')) {
+        pairing.devices = []; pairing.save(); for (const c of clients) c.end(); return sendJson(res, 200, { ok: true });
+      }
+      return sendJson(res, 404, bad());
     }
     if (p.startsWith('/api/') && !authed(req)) return sendJson(res, 401, { ok: false, error: 'pareamento necessário' });
     if (req.method === 'GET' && p === '/api/state') { if (!state.audio) await audioCall('state'); return sendJson(res, 200, snapshot()); }

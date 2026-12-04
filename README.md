@@ -10,7 +10,10 @@ Transforma um celular Android (ligado no PC pelo cabo, com **tethering USB**) em
 - Tocando agora: controles de mídia do Windows (SMTC) via PowerShell (`server/ps/media-worker.ps1`).
 
 ## Rodar no PC
-- Node.js 20+. Duplo clique em `Iniciar-Tuco.bat`. O código de pareamento aparece na janela.
+- Node.js 20+. Duplo clique em `Iniciar-Tuco.bat`: o Tuco abre escondido, com um ícone na bandeja (perto do relógio).
+- Botão direito no ícone: código de pareamento, pausar/retomar, iniciar com o Windows, desparear celulares, log e sair. Clique duplo mostra o código.
+- Na primeira vez ele já se coloca para iniciar com o Windows (atalho na pasta Inicializar; dá para desligar pelo menu).
+- Log: `%LOCALAPPDATA%\TucoDesk\servidor.log`.
 - Na primeira vez o Firewall do Windows pergunta: permita em **redes privadas e públicas** (a rede do tethering costuma ser marcada como pública).
 - Fora do Windows roda em modo simulado: `npm start` e abra http://localhost:8770.
 - Testes: `npm test`.

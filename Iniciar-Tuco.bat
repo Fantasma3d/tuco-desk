@@ -1,5 +1,4 @@
 @echo off
+rem Abre o Tuco Desk na bandeja do Windows (perto do relogio)
 cd /d "%~dp0"
-where node >nul 2>nul || (echo Instale o Node.js LTS em https://nodejs.org e rode de novo. & pause & exit /b 1)
-node server\index.js
-pause
+start "" wscript.exe "%~dp0Tuco Desk.vbs"
