@@ -1,6 +1,10 @@
 'use strict';
 // Simulação do Windows para desenvolver a tela fora do PC (Linux/macOS ou TUCO_MOCK=1).
 const EventEmitter = require('events');
+const fs = require('fs');
+const path = require('path');
+let COVER = '';
+try { COVER = fs.readFileSync(path.join(__dirname, 'mock-cover.jpg')).toString('base64'); } catch (_) { /* */ }
 
 class MockAudio extends EventEmitter {
   constructor() {
@@ -37,7 +41,7 @@ class MockMedia extends EventEmitter {
     ];
     let i = 0, pos = 0;
     const emit = (cover) => this.emit('message', Object.assign({ app: 'Spotify.exe', playing: true, status: 'Playing', pos, at: Date.now() },
-      songs[i], cover ? { cover: '' } : {}));
+      songs[i], cover ? { cover: i === 0 ? COVER : '' } : {}));
     emit(true);
     this.t = setInterval(() => { pos += 5; if (pos > songs[i].dur) { pos = 0; i = (i + 1) % songs.length; emit(true); } else emit(false); }, 5000);
     this.t.unref();

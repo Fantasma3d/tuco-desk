@@ -9,6 +9,7 @@ const { RpcWorker, PsWorker } = require('./workers');
 const { Discovery, Pairing, isPrivateV4, isLoopback, plainIp } = require('./net');
 const crypto = require('crypto');
 const { MockAudio, MockMedia } = require('./mock');
+const { GpuMonitor, MockGpu } = require('./gpu');
 
 const PORT = Number(process.env.TUCO_PORT) || 8770;
 const IS_WIN = process.platform === 'win32';
@@ -17,7 +18,7 @@ const PUBLIC = path.join(__dirname, '..', 'public');
 const DATA_DIR = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), '.local', 'share'), 'TucoDesk');
 
 // ---------- estado compartilhado com o celular ----------
-const state = { audio: null, media: null, phone: null, server: { mock: MOCK, startedAt: Date.now() } };
+const state = { audio: null, media: null, phone: null, gpu: null, todos: [], server: { mock: MOCK, startedAt: Date.now() } };
 const clients = new Set();
 
 function broadcast(event, data) {
@@ -60,6 +61,35 @@ media.on('message', (m) => {
 });
 media.start();
 
+// ---------- GPU ----------
+const gpu = MOCK ? new MockGpu() : new GpuMonitor();
+gpu.on('sample', (g) => { state.gpu = g; if (clients.size) broadcast('gpu', g); });
+gpu.start();
+
+// ---------- to-do (salvo no PC) ----------
+const TODO_FILE = path.join(DATA_DIR, 'todos.json');
+try { state.todos = JSON.parse(fs.readFileSync(TODO_FILE, 'utf8')); } catch (_) { state.todos = []; }
+function saveTodos() {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  fs.writeFileSync(TODO_FILE + '.tmp', JSON.stringify(state.todos, null, 1));
+  fs.renameSync(TODO_FILE + '.tmp', TODO_FILE);
+  broadcast('todos', state.todos);
+}
+function todoCmd(c) {
+  const list = state.todos;
+  const find = () => list.find((t) => t.id === String(c.id || ''));
+  if (c.op === 'todoAdd') {
+    const text = String(c.text || '').trim().slice(0, 200);
+    if (!text) return bad();
+    list.unshift({ id: crypto.randomBytes(6).toString('hex'), text, done: false, at: Date.now() });
+    if (list.length > 200) list.length = 200;
+  } else if (c.op === 'todoToggle') { const t = find(); if (!t) return bad(); t.done = !t.done; t.doneAt = t.done ? Date.now() : undefined; }
+  else if (c.op === 'todoDelete') { const i = list.findIndex((t) => t.id === String(c.id || '')); if (i < 0) return bad(); list.splice(i, 1); }
+  else if (c.op === 'todoClearDone') { state.todos = list.filter((t) => !t.done); }
+  saveTodos();
+  return { ok: true, result: state.todos };
+}
+
 // ---------- celular (rede do tethering USB) ----------
 const SERVER_ID = crypto.randomBytes(6).toString('hex');
 const pairing = new Pairing({ dataDir: DATA_DIR });
@@ -82,6 +112,7 @@ async function handleCmd(c) {
     }
     case 'muteApp': { const pid = int(c.pid, 0, 2 ** 31); return pid === null ? bad() : audioCall('muteApp', { pid, value: !!c.value }); }
     case 'media': return MEDIA_KEYS.has(c.key) ? audio.call('media', { key: c.key }) : bad();
+    case 'todoAdd': case 'todoToggle': case 'todoDelete': case 'todoClearDone': return todoCmd(c);
     default: return bad();
   }
 }
@@ -202,7 +233,7 @@ server.on('error', (e) => {
 });
 
 async function shutdown() {
-  audio.stop(); media.stop(); discovery.stop();
+  audio.stop(); media.stop(); gpu.stop(); discovery.stop();
   process.exit(0);
 }
 process.on('SIGINT', shutdown);

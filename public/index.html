@@ -2,30 +2,88 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#000000">
 <title>Tuco Desk</title>
-<link rel="stylesheet" href="/test.css">
+<link rel="stylesheet" href="/app.css">
 </head>
 <body>
-<!-- Tela de teste do passo 1. A tela de verdade (AMOLED) vem no passo 2. -->
+<!-- fundo: capa desfocada (só aparece com música tocando) -->
+<div id="backdrop" aria-hidden="true"><div id="backdropImg"></div></div>
+
+<main id="shift">
+  <!-- ABA 1: painel (mini player + GPU + to-do) -->
+  <section class="tab" id="tab-dash" data-tab="0">
+    <div class="mini glass" id="mini">
+      <img class="mini-cover" id="miniCover" alt="">
+      <div class="mini-text"><div class="t1" id="miniTitle">Nada tocando</div><div class="t2" id="miniArtist"></div></div>
+      <button class="icon-btn" data-key="playpause" aria-label="Tocar ou pausar"><svg viewBox="0 0 24 24" class="ico-play"><path d="M8 5v14l11-7z"/></svg><svg viewBox="0 0 24 24" class="ico-pause"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
+      <div class="mini-bar"><i id="miniProg"></i></div>
+    </div>
+
+    <h2 class="section-title"><span id="gpuName">GPU</span></h2>
+    <div class="gpu-grid">
+      <div class="tile glass"><div class="label">Uso</div><div class="big"><span id="gUtil">–</span><small>%</small></div><canvas class="spark" id="sparkUtil"></canvas></div>
+      <div class="tile glass"><div class="label">Consumo</div><div class="big"><span id="gPower">–</span><small>W</small></div><canvas class="spark" id="sparkPower"></canvas><div class="sub" id="gPowerLim"></div></div>
+      <div class="tile glass small"><div class="label">Temperatura</div><div class="mid"><span id="gTemp">–</span><small>°C</small></div></div>
+      <div class="tile glass small"><div class="label">VRAM</div><div class="mid"><span id="gMem">–</span><small>GB</small></div><div class="meter"><i id="gMemBar"></i></div></div>
+    </div>
+
+    <h2 class="section-title">Tarefas <button class="text-btn" id="todoClear">limpar feitas</button></h2>
+    <form class="todo-add glass" id="todoForm" autocomplete="off">
+      <input id="todoInput" maxlength="200" placeholder="Nova tarefa…" enterkeyhint="done">
+      <button class="icon-btn" aria-label="Adicionar"><svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg></button>
+    </form>
+    <ul class="todos" id="todos"></ul>
+  </section>
+
+  <!-- ABA 2: tocando agora em tela cheia -->
+  <section class="tab" id="tab-now" data-tab="1">
+    <div class="now-head"><span id="nowSource">Tocando agora</span></div>
+    <div class="cover-wrap"><img id="cover" alt=""><div class="cover-empty" id="coverEmpty"><svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3z"/></svg></div></div>
+    <div class="now-text"><div class="title" id="title">Nada tocando</div><div class="artist" id="artist"></div></div>
+    <div class="progress"><div class="track"><i id="prog"></i></div><div class="times"><span id="tPos">0:00</span><span id="tDur">0:00</span></div></div>
+    <div class="controls">
+      <button class="ctl" data-key="prev" aria-label="Anterior"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg></button>
+      <button class="ctl play glass" data-key="playpause" aria-label="Tocar ou pausar"><svg viewBox="0 0 24 24" class="ico-play"><path d="M8 5v14l11-7z"/></svg><svg viewBox="0 0 24 24" class="ico-pause"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
+      <button class="ctl" data-key="next" aria-label="Próxima"><svg viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg></button>
+    </div>
+    <div class="vol glass">
+      <button class="icon-btn" id="muteMaster" aria-label="Mudo"><svg viewBox="0 0 24 24" class="ico-vol"><path d="M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg><svg viewBox="0 0 24 24" class="ico-mute"><path d="M3 9v6h4l5 5V4L7 9zm18.4 3-2.9-2.9-1.4 1.4 2.9 2.9-2.9 2.9 1.4 1.4 2.9-2.9 2.9 2.9 1.4-1.4-2.9-2.9 2.9-2.9-1.4-1.4z"/></svg></button>
+      <input type="range" id="master" min="0" max="100" value="0" aria-label="Volume geral">
+      <span class="vol-num" id="masterNum">–</span>
+    </div>
+  </section>
+
+  <!-- ABA 3: volume por app -->
+  <section class="tab" id="tab-mix" data-tab="2">
+    <h2 class="section-title">Volume por app</h2>
+    <div class="apps" id="apps"></div>
+    <p class="hint" id="mixHint"></p>
+  </section>
+</main>
+
+<nav class="tabbar glass" id="tabbar">
+  <button data-go="0"><svg viewBox="0 0 24 24"><path d="M4 13h6V4H4zm0 7h6v-5H4zm8 0h8v-9h-8zm0-16v5h8V4z"/></svg><span>Painel</span></button>
+  <button data-go="1"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-2 14.5v-9l6 4.5z"/></svg><span>Tocando</span></button>
+  <button data-go="2"><svg viewBox="0 0 24 24"><path d="M6 3h2v6h2v2H8v10H6V11H4V9h2zm6 0h2v12h2v2h-2v4h-2v-4h-2v-2h2zm6 0h2v4h2v2h-2v12h-2V9h-2V7h2z"/></svg><span>Volume</span></button>
+</nav>
+
+<!-- descanso (protege o AMOLED): tela quase toda preta, relógio que muda de lugar -->
+<div id="rest" hidden><div id="restBox"><div id="restClock"></div><div id="restSong"></div></div></div>
+
+<div id="offline" hidden><div class="glass">Sem conexão com o PC…</div></div>
+
 <div id="pair" hidden>
-  <h2>Parear com o PC</h2>
-  <p>Digite o código de 4 dígitos que aparece na janela do Tuco Desk no PC.</p>
-  <input id="code" inputmode="numeric" maxlength="4" autocomplete="off">
-  <button id="pairBtn">Parear</button>
-  <p id="pairMsg"></p>
+  <div class="glass pair-card">
+    <h2>Parear com o PC</h2>
+    <p>Digite o código de 4 dígitos que aparece na janela do Tuco Desk no PC.</p>
+    <input id="code" inputmode="numeric" maxlength="4" autocomplete="off">
+    <button id="pairBtn" class="pill">Parear</button>
+    <p id="pairMsg"></p>
+  </div>
 </div>
-<header><b>Tuco Desk</b> <span id="phone">…</span></header>
-<section id="now"><img id="cover" alt=""><div><div id="title">—</div><div id="artist"></div></div></section>
-<section class="row">
-  <button data-key="prev">⏮</button><button data-key="playpause">⏯</button><button data-key="next">⏭</button>
-</section>
-<section>
-  <label>Volume geral <span id="mv"></span></label>
-  <div class="row"><input id="master" type="range" min="0" max="100"><button id="mute">🔇</button></div>
-</section>
-<section id="apps"></section>
-<script src="/test.js"></script>
+
+<script src="/app.js"></script>
 </body>
 </html>
