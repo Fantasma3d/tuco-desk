@@ -22,7 +22,7 @@ svg { width: 24px; height: 24px; fill: currentColor; display: block; }
   background: linear-gradient(180deg, var(--glass-hi), var(--glass) 40%);
   border: 1px solid var(--edge); border-bottom-color: rgba(255, 255, 255, .05);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 0 0 1px rgba(255, 255, 255, .03), 0 8px 30px rgba(0, 0, 0, .3);
-  border-radius: 24px; background-color: rgba(10, 10, 14, .18);
+  border-radius: 24px; background-color: rgba(10, 10, 14, .32);
 }
 
 /* desfoque real só onde aparece conteúdo por trás (pesa na GPU do celular) */
@@ -36,11 +36,11 @@ button, input, .tabbar { touch-action: manipulation; }
 #backdrop { position: fixed; inset: 0; z-index: 0; overflow: hidden; opacity: 0; transition: opacity 1.2s; }
 #backdrop.on { opacity: .9; }
 body:not(.playing) #backdrop.on { opacity: .55; }
-.bd { position: absolute; inset: -25%; background: center/cover no-repeat; filter: blur(60px) saturate(1.7) brightness(.9);
+.bd { position: absolute; inset: -6%; background: center/cover no-repeat; filter: blur(14px) saturate(1.4) brightness(.85);
   transform: translateZ(0) scale(1.05); opacity: 0; transition: opacity 1s ease, transform 8s ease; }
 .bd.show { opacity: 1; transform: translateZ(0) scale(1); }
 #backdrop::after { content: ""; position: absolute; inset: 0;
-  background: linear-gradient(180deg, rgba(0,0,0,.15), rgba(0,0,0,.35) 60%, rgba(0,0,0,.75)); }
+  background: linear-gradient(180deg, rgba(0,0,0,.1), rgba(0,0,0,.25) 55%, rgba(0,0,0,.6)); }
 
 /* abas lado a lado, troca com o dedo (scroll-snap) ou pela barra de baixo */
 main { position: fixed; inset: 0; z-index: 1; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory;
