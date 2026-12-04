@@ -2,7 +2,7 @@
   "name": "tuco-desk",
   "version": "0.1.0",
   "private": true,
-  "description": "Painel de mesa no celular Android pelo cabo USB: volume, mídia, to-do e monitor da GPU.",
+  "description": "Turn a spare Android phone into a desk control panel for your Windows PC over USB tethering: per-app volume, media, equalizer, GPU monitor and to-do.",
   "main": "server/index.js",
   "scripts": {
     "start": "node server/index.js",
