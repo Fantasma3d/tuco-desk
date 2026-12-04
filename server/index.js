@@ -10,6 +10,7 @@ const { Discovery, Pairing, isPrivateV4, isLoopback, plainIp } = require('./net'
 const crypto = require('crypto');
 const { MockAudio, MockMedia } = require('./mock');
 const { GpuMonitor, MockGpu } = require('./gpu');
+const { Equalizer } = require('./eq');
 
 // rodando pela bandeja (sem janela): manda o que seria impresso para um arquivo de log
 if (process.env.TUCO_LOG) {
@@ -25,7 +26,7 @@ const PUBLIC = path.join(__dirname, '..', 'public');
 const DATA_DIR = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), '.local', 'share'), 'TucoDesk');
 
 // ---------- estado compartilhado com o celular ----------
-const state = { audio: null, media: null, phone: null, gpu: null, todos: [], server: { mock: MOCK, startedAt: Date.now() } };
+const state = { audio: null, media: null, phone: null, gpu: null, todos: [], eq: null, server: { mock: MOCK, startedAt: Date.now() } };
 const clients = new Set();
 
 function broadcast(event, data) {
@@ -88,6 +89,19 @@ const gpu = MOCK ? new MockGpu() : new GpuMonitor();
 gpu.on('sample', (g) => { state.gpu = g; if (clients.size) broadcast('gpu', g); });
 gpu.start();
 
+// ---------- equalizador (Equalizer APO) ----------
+const eq = new Equalizer({ dataDir: DATA_DIR, mock: MOCK });
+eq.on('change', () => setState('eq', eq.state()));
+state.eq = eq.state();
+eq.init().catch((e) => console.warn('[eq]', e.message));
+async function eqCmd(c) {
+  if (c.op === 'eqSet') return { ok: true, result: eq.set(c) };
+  if (c.op === 'eqCheck') { await eq.init(); return { ok: true, result: eq.state() }; }
+  if (c.op === 'eqFix') return eq.fixPermission();
+  if (c.op === 'eqOpen') return eq.openOnPc(c.what);
+  return bad();
+}
+
 // ---------- to-do (salvo no PC) ----------
 const TODO_FILE = path.join(DATA_DIR, 'todos.json');
 try { state.todos = JSON.parse(fs.readFileSync(TODO_FILE, 'utf8')); } catch (_) { state.todos = []; }
@@ -139,6 +153,7 @@ async function handleCmd(c) {
       if (!Number.isFinite(v) || v < 0 || (dur && v > dur)) return bad();
       return media.call('seek', { value: v }, 4000);
     }
+    case 'eqSet': case 'eqCheck': case 'eqFix': case 'eqOpen': return eqCmd(c);
     case 'todoAdd': case 'todoToggle': case 'todoDelete': case 'todoClearDone': return todoCmd(c);
     default: return bad();
   }

@@ -26,6 +26,8 @@ Volume geral e por app, controle de mídia com a capa da música, monitor da GPU
 | 🎵 **Tocando agora** | Capa, título, artista e barra de tempo de qualquer player que aparece no Windows. Tocar, pausar, avançar, voltar e tocar na barra para pular. |
 | 📊 **Monitor da GPU** | Uso, consumo em watts, temperatura e VRAM de placas NVIDIA, com gráfico ao vivo. |
 | ✅ **Tarefas** | Uma lista de afazeres simples, guardada no PC. |
+| 🎛️ **Equalizador** | 6 bandas (60 Hz a 10 kHz) com presets, valendo para o som do PC inteiro via [Equalizer APO](https://sourceforge.net/projects/equalizerapo/). |
+| ⚙️ **Ajustes** | Tema (Vidro, AMOLED, Grafite), cor de destaque, cantos G2 contínuos como no iOS e opções de desempenho (desfoque, animações, modo economia). |
 | 🔌 **Só o cabo** | O celular conversa com o PC pela rede do **tethering USB**. Não precisa de Wi-Fi, depuração USB nem ADB. |
 | 🌑 **Feito para ficar ligado** | Visual escuro de vidro, tela sempre acesa, brilho automático e cuidado com marcas em telas AMOLED. |
 
@@ -49,6 +51,13 @@ Ele se coloca sozinho para iniciar com o Windows. Dá para desligar isso no menu
 3. Abra o Tuco Desk. Ele acha o PC sozinho e pede um **código de 4 dígitos**: clique duas vezes no ícone da bandeja para ver o código.
 
 Pronto. O pareamento fica guardado, e da próxima vez o painel abre direto.
+
+## Equalizador
+
+O Windows não tem um equalizador para o som todo, então o Tuco Desk usa o **Equalizer APO** (grátis e de código aberto), que entra no caminho do áudio do Windows. O app escreve um arquivo `tuco-desk.txt` na pasta `config` do Equalizer APO e põe uma linha `Include: tuco-desk.txt` no `config.txt`. O Equalizer APO relê sozinho, então o som muda na hora, e o pré-ganho é calculado para nunca estourar.
+
+1. Instale o [Equalizer APO](https://sourceforge.net/projects/equalizerapo/). Na janela **Configurator**, marque o fone ou caixa que você usa. Reinicie o PC.
+2. Na aba **Ajustes** do celular, ligue o equalizador. Se o Windows não deixar escrever na pasta, toque em **Liberar** e confirme o aviso no PC (uma vez só).
 
 ## Menu da bandeja
 

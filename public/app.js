@@ -30,10 +30,44 @@ const ICON = {
 };
 function setRange(r, v) { r.value = v; r.style.setProperty('--p', v + '%'); }
 
+// ---------- preferências (ficam salvas no celular) ----------
+const PREF_DEF = { theme: 'glass', accent: 'cover', corners: 'g2', backdrop: true, blur: 'full', anim: 'full' };
+let prefs = {}; try { prefs = JSON.parse(localStorage.getItem('prefs') || '{}'); } catch (_) { /* */ }
+const pref = (k) => (k in prefs ? prefs[k] : PREF_DEF[k]);
+function setPref(k, v) {
+  prefs[k] = v; try { localStorage.setItem('prefs', JSON.stringify(prefs)); } catch (_) { /* */ }
+  applyPrefs();
+  if (k === 'blur' && lastCover) { const c = lastCover; lastCover = null; applyCover(c); } // refaz o fundo no tamanho certo
+}
+function applyPrefs() {
+  const c = document.documentElement.classList;
+  [...c].forEach((x) => { if (/^(theme|blur|anim|corners)-/.test(x)) c.remove(x); });
+  c.add('theme-' + pref('theme'), 'blur-' + pref('blur'), 'anim-' + pref('anim'), 'corners-' + pref('corners'));
+  c.toggle('no-backdrop', pref('backdrop') === false);
+  document.querySelectorAll('[data-pref]').forEach((g) => {
+    const v = pref(g.dataset.pref);
+    if (g.type === 'checkbox') g.checked = v !== false;
+    else g.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === String(v)));
+  });
+  if (typeof applyAccent === 'function') applyAccent();
+}
+document.querySelectorAll('[data-pref]').forEach((g) => {
+  if (g.type === 'checkbox') g.onchange = () => setPref(g.dataset.pref, g.checked);
+  else g.querySelectorAll('button').forEach((b) => { b.onclick = () => setPref(g.dataset.pref, b.dataset.v); });
+});
+$('ecoBtn').onclick = () => { Object.assign(prefs, { theme: 'amoled', blur: 'off', anim: 'off', backdrop: false }); setPref('anim', 'off'); };
+{
+  const g2 = window.CSS && CSS.supports && CSS.supports('corner-shape', 'squircle');
+  const wv = (navigator.userAgent.match(/Chrome\/(\d+)/) || [])[1];
+  $('g2Info').textContent = g2 ? 'Curva contínua (squircle), como no iOS' : 'Este WebView não suporta G2' + (wv ? ' (Chrome ' + wv + '; precisa do 139+)' : '') + ': usa redondo';
+  $('aboutLine').textContent = 'Tuco Desk' + (wv ? ' · WebView ' + wv : '') + (g2 ? ' · G2 ativo' : '');
+}
+applyPrefs();
+
 // ---------- abas ----------
 const main = $('shift');
 const tabs = [...document.querySelectorAll('.tab')];
-function go(i, smooth = true) { main.scrollTo({ left: i * main.clientWidth, behavior: smooth ? 'smooth' : 'auto' }); }
+function go(i, smooth = true) { main.scrollTo({ left: i * main.clientWidth, behavior: smooth && pref('anim') !== 'off' ? 'smooth' : 'auto' }); }
 function markTab() {
   const i = Math.round(main.scrollLeft / main.clientWidth);
   document.querySelectorAll('.tabbar button').forEach((b) => b.classList.toggle('on', +b.dataset.go === i));
@@ -63,6 +97,21 @@ document.querySelectorAll('[data-key]').forEach((b) => {
 });
 function curPos() { const m = S.media || {}; let p = m.pos || 0; if (m.playing && m.at) p += (Date.now() - m.at) / 1000; return Math.min(p, m.dur || p); }
 
+var coverAccent = null; // var: applyPrefs() roda antes desta linha
+function applyAccent() {
+  const a = pref('accent');
+  document.documentElement.style.setProperty('--accent', a !== 'cover' ? a : coverAccent || '160 200 255');
+}
+// com desfoque leve/sem desfoque a capa do fundo é reduzida para poucos pixels: esticada, ela já fica borrada sem custo de GPU
+function backdropSrc(cover) {
+  const b = pref('blur'); if (b === 'full') return Promise.resolve(cover);
+  return new Promise((res) => {
+    const img = new Image();
+    img.onload = () => { const n = b === 'light' ? 24 : 10; const c = document.createElement('canvas'); c.width = c.height = n;
+      c.getContext('2d').drawImage(img, 0, 0, n, n); res(c.toDataURL()); };
+    img.onerror = () => res(cover); img.src = cover;
+  });
+}
 function accentFrom(dataUrl) {
   const img = new Image();
   img.onload = () => {
@@ -79,7 +128,7 @@ function accentFrom(dataUrl) {
     // clareia até ficar legível no preto
     const l = Math.max(r, g, b) || 1, f = Math.max(1, 200 / l);
     const c3 = [r, g, b].map((v) => Math.min(255, Math.round(v * f)));
-    document.documentElement.style.setProperty('--accent', c3.join(' '));
+    coverAccent = c3.join(' '); applyAccent();
   };
   img.src = dataUrl;
 }
@@ -90,6 +139,7 @@ const carousel = { phase: 'idle', dir: 1, out: null, timer: null };
 const slideEls = () => [document.querySelector('.cover-wrap'), document.querySelector('.now-text')];
 const EASE_OUT = 'cubic-bezier(.4, 0, .9, .6)', EASE_IN = 'cubic-bezier(.15, .9, .3, 1.15)';
 function carouselOut(dir) {
+  if (pref('anim') !== 'full') return Promise.resolve(); // reduzidas/sem: troca direto
   if (carousel.phase === 'out') return carousel.out;
   carousel.phase = 'out'; carousel.dir = dir;
   const anims = slideEls().map((el, i) => el.animate([
@@ -104,6 +154,7 @@ function carouselOut(dir) {
 }
 function carouselIn(fromDir) {
   clearTimeout(carousel.timer);
+  if (pref('anim') !== 'full') { carousel.phase = 'idle'; if (pref('anim') === 'reduced') slideEls().forEach((el) => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180 })); return; }
   carousel.phase = 'in';
   slideEls().forEach((el, i) => {
     el.getAnimations().forEach((x) => x.cancel());
@@ -124,11 +175,13 @@ function applyCover(cover) {
     // fundo: a camada nova aparece por cima da antiga (fade), sem piscar preto
     bdFlip = !bdFlip;
     const on = $(bdFlip ? 'bdA' : 'bdB'), off = $(bdFlip ? 'bdB' : 'bdA');
-    on.style.backgroundImage = `url("${cover}")`; on.style.zIndex = 1; off.style.zIndex = 0;
-    on.classList.remove('show'); void on.offsetWidth; on.classList.add('show');
-    setTimeout(() => off.classList.remove('show'), 1100);
+    backdropSrc(cover).then((src) => {
+      on.style.backgroundImage = `url("${src}")`; on.style.zIndex = 1; off.style.zIndex = 0;
+      on.classList.remove('show'); void on.offsetWidth; on.classList.add('show');
+      setTimeout(() => off.classList.remove('show'), 1100);
+    });
     accentFrom(cover);
-  } else document.documentElement.style.setProperty('--accent', '160 200 255');
+  } else applyAccent();
 }
 function applyText(m, has) {
   $('title').textContent = has ? m.title : 'Nada tocando';
@@ -301,6 +354,83 @@ function renderGpu() {
   spark($('sparkPower'), hist.power, g.powerLimit || Math.max(...hist.power, 1));
 }
 
+// ---------- equalizador ----------
+// toca no PC inteiro pelo Equalizer APO; aqui só desenha e manda os valores
+const EQ = window.TucoEQ;
+const eqUi = { gains: [0, 0, 0, 0, 0, 0], drag: -1, bands: [] };
+const RAIL = 150, RAIL_TOP = 10; // mesma medida do CSS (.band .rail)
+const dbToY = (db) => RAIL_TOP + (1 - (db + EQ.MAX_DB) / (2 * EQ.MAX_DB)) * RAIL;
+EQ.PRESETS.forEach((p) => {
+  const b = el('button', '', p.name); b.dataset.id = p.id;
+  b.onclick = () => { eqUi.gains = p.gains.slice(); drawEq(); if (navigator.vibrate) navigator.vibrate(8); cmd({ op: 'eqSet', preset: p.id, enabled: true }); };
+  $('eqPresets').append(b);
+});
+EQ.BANDS.forEach((band, i) => {
+  const col = el('div', 'band'), rail = el('div', 'rail'), knob = el('b', 'knob'), db = el('span', 'db');
+  rail.append(knob); col.append(db, rail, el('span', 'hz', band.label));
+  const at = (e) => { const r = rail.getBoundingClientRect(); const f = 1 - Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+    return Math.round((f * 2 * EQ.MAX_DB - EQ.MAX_DB) * 2) / 2; };
+  const setG = (v) => { if (v === eqUi.gains[i]) return; eqUi.gains[i] = v; drawEq(); throttle('eq' + i, () => cmd({ op: 'eqSet', band: i, value: v, enabled: true })); };
+  col.addEventListener('pointerdown', (e) => { eqUi.drag = i; col.classList.add('drag'); col.setPointerCapture(e.pointerId); setG(at(e)); });
+  col.addEventListener('pointermove', (e) => { if (eqUi.drag === i) setG(at(e)); });
+  const end = () => { if (eqUi.drag !== i) return; col.classList.remove('drag'); setTimeout(() => { eqUi.drag = -1; }, 400); };
+  col.addEventListener('pointerup', end); col.addEventListener('pointercancel', end);
+  col.addEventListener('dblclick', () => setG(0));
+  eqUi.bands.push({ knob, db });
+  $('eqBands').append(col);
+});
+$('eqOn').onchange = () => cmd({ op: 'eqSet', enabled: $('eqOn').checked });
+$('eqReset').onclick = () => { eqUi.gains = [0, 0, 0, 0, 0, 0]; drawEq(); cmd({ op: 'eqSet', preset: 'flat' }); };
+function drawEq() {
+  const g = eqUi.gains;
+  eqUi.bands.forEach((b, i) => { b.knob.style.top = (dbToY(g[i]) - RAIL_TOP) + 'px'; b.db.textContent = (g[i] > 0 ? '+' : '') + g[i]; });
+  const id = EQ.presetOf(g);
+  $('eqPresets').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.id === id));
+  $('eqPre').textContent = 'pré-ganho ' + EQ.preamp(g).toFixed(1) + ' dB (evita estourar)';
+  // curva: o eixo segue as colunas das bandas (frequência em escala log entre elas)
+  const cv = $('eqCurve'), dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  if (!w) return;
+  if (cv.width !== w * dpr) { cv.width = w * dpr; cv.height = h * dpr; }
+  const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h);
+  const lf = EQ.BANDS.map((b) => Math.log10(b.f)), n = lf.length;
+  const fx = (f) => { const l = Math.log10(f); let k = 0; while (k < n - 2 && l > lf[k + 1]) k++;
+    return ((k + 0.5) + (l - lf[k]) / (lf[k + 1] - lf[k])) / n * w; };
+  const pts = EQ.curve(g, 120).map(([f, db]) => [fx(f), dbToY(Math.max(-EQ.MAX_DB, Math.min(EQ.MAX_DB, db)))]).filter((p) => p[0] >= 0 && p[0] <= w);
+  const acc = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim().split(/\s+/).join(',');
+  x.beginPath(); pts.forEach(([px, py], i) => (i ? x.lineTo(px, py) : x.moveTo(px, py)));
+  x.strokeStyle = `rgba(${acc},.85)`; x.lineWidth = 2; x.lineJoin = 'round'; x.stroke();
+  x.lineTo(pts[pts.length - 1][0], dbToY(0)); x.lineTo(pts[0][0], dbToY(0)); x.closePath();
+  x.fillStyle = `rgba(${acc},.12)`; x.fill();
+}
+function renderEq() {
+  const q = S.eq; if (!q) return;
+  if (eqUi.drag < 0) eqUi.gains = q.gains.slice();
+  $('eqOn').checked = q.enabled;
+  $('eqBox').classList.toggle('off', !q.enabled);
+  drawEq();
+  const a = q.apo || {}, box = $('eqStatus'); box.textContent = ''; box.hidden = false;
+  const btn = (txt, op, extra, ghost) => { const b = el('button', 'pill' + (ghost ? ' ghost' : ''), txt); b.onclick = () => { b.disabled = true; b.textContent = 'Aguarde…'; cmd(Object.assign({ op }, extra)).then(() => { b.disabled = false; b.textContent = txt; }); }; return b; };
+  const acts = el('div', 'acts');
+  if (!a.installed) {
+    box.append(el('b', '', 'Falta o Equalizer APO no PC'),
+      el('div', '', 'O Windows não tem equalizador para o som todo. O Equalizer APO (grátis, código aberto) faz isso, e o Tuco Desk controla ele daqui.'));
+    const ol = el('ol'); ['Toque em "Baixar no PC" (abre a página no computador).', 'Instale. Na janela "Configurator", marque o fone ou caixa onde você ouve.', 'Reinicie o PC. Pronto: os ajustes daqui passam a valer.'].forEach((t) => ol.append(el('li', '', t)));
+    box.append(ol);
+    acts.append(btn('Baixar no PC', 'eqOpen', { what: 'download' }), btn('Verificar de novo', 'eqCheck', {}, true));
+  } else if (!a.writable) {
+    box.append(el('b', '', 'Falta uma permissão no PC'),
+      el('div', '', 'O Windows protege a pasta do Equalizer APO. Toque em "Liberar" e confirme o aviso que aparece no PC. É uma vez só.'));
+    if (a.error) box.append(el('div', 'rt', ''), el('small', '', a.error));
+    acts.append(btn('Liberar', 'eqFix'), btn('Verificar de novo', 'eqCheck', {}, true));
+  } else {
+    box.append(el('div', '', q.enabled ? 'Valendo no PC inteiro pelo Equalizer APO.' : 'Desligado. Ligue no botão acima.'),
+      el('small', '', 'Não mudou nada no som? Abra o Configurator e marque o dispositivo onde você ouve, depois reinicie o PC.'));
+    acts.append(btn('Abrir Configurator no PC', 'eqOpen', { what: 'configurator' }, true));
+  }
+  box.append(acts);
+}
+window.addEventListener('resize', drawEq);
+
 // ---------- tarefas ----------
 $('todoForm').onsubmit = (e) => {
   e.preventDefault();
@@ -394,7 +524,9 @@ function connect() {
   es.addEventListener('media', (e) => { lastOk = Date.now(); const m = JSON.parse(e.data); m.at = Date.now(); S.media = m; renderMedia(); });
   on('gpu', renderGpu);
   on('todos', renderTodos);
+  on('eq', renderEq);
 }
 setInterval(() => { fetch('/api/hello').then(() => { lastOk = Date.now(); $('offline').hidden = true; }).catch(() => {}); }, 5000);
 renderTodos();
+drawEq();
 connect();
