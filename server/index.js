@@ -74,6 +74,7 @@ media.on('message', (m) => {
   setState('media', next);
 });
 media.start();
+if (MOCK) audio.on('mediaKey', (k) => media.skip && media.skip(k));
 
 // ---------- GPU ----------
 const gpu = MOCK ? new MockGpu() : new GpuMonitor();

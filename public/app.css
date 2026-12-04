@@ -4,8 +4,8 @@
   --text: #f2f2f5;
   --text2: rgba(235, 235, 245, .62);
   --text3: rgba(235, 235, 245, .38);
-  --glass: rgba(255, 255, 255, .075);
-  --glass-hi: rgba(255, 255, 255, .16);
+  --glass: rgba(255, 255, 255, .06);
+  --glass-hi: rgba(255, 255, 255, .17);
   --edge: rgba(255, 255, 255, .14);
   --nav-h: 76px;
   --safe-b: env(safe-area-inset-bottom, 0px);
@@ -21,21 +21,26 @@ svg { width: 24px; height: 24px; fill: currentColor; display: block; }
 .glass {
   background: linear-gradient(180deg, var(--glass-hi), var(--glass) 40%);
   border: 1px solid var(--edge); border-bottom-color: rgba(255, 255, 255, .05);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 8px 30px rgba(0, 0, 0, .35);
-  border-radius: 24px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 0 0 1px rgba(255, 255, 255, .03), 0 8px 30px rgba(0, 0, 0, .3);
+  border-radius: 24px; background-color: rgba(10, 10, 14, .18);
 }
 
 /* desfoque real só onde aparece conteúdo por trás (pesa na GPU do celular) */
 .tabbar, .vol, #offline .glass { -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%); }
 button, input, .tabbar { touch-action: manipulation; }
-.cover-wrap, .now-text { transition: opacity .25s, transform .5s cubic-bezier(.2, .8, .2, 1); }
-body.skipping .cover-wrap, body.skipping .now-text { opacity: .35; }
+#tab-now { perspective: 1100px; }
+.cover-wrap, .now-text { transform-style: preserve-3d; will-change: transform; }
 
 /* fundo com a capa desfocada; sem música fica preto */
+/* a capa desfocada é o "fundo do vidro" em todas as abas; troca com fade entre duas camadas */
 #backdrop { position: fixed; inset: 0; z-index: 0; overflow: hidden; opacity: 0; transition: opacity 1.2s; }
-#backdrop.on { opacity: .55; }
-#backdropImg { position: absolute; inset: -20%; background: center/cover no-repeat; filter: blur(70px) saturate(1.6); transform: translateZ(0); }
-#backdrop::after { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 80% at 50% 30%, transparent, #000 85%); }
+#backdrop.on { opacity: .9; }
+body:not(.playing) #backdrop.on { opacity: .55; }
+.bd { position: absolute; inset: -25%; background: center/cover no-repeat; filter: blur(60px) saturate(1.7) brightness(.9);
+  transform: translateZ(0) scale(1.05); opacity: 0; transition: opacity 1s ease, transform 8s ease; }
+.bd.show { opacity: 1; transform: translateZ(0) scale(1); }
+#backdrop::after { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(0,0,0,.15), rgba(0,0,0,.35) 60%, rgba(0,0,0,.75)); }
 
 /* abas lado a lado, troca com o dedo (scroll-snap) ou pela barra de baixo */
 main { position: fixed; inset: 0; z-index: 1; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory;

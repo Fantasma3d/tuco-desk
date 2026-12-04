@@ -56,10 +56,7 @@ document.querySelectorAll('[data-key]').forEach((b) => {
       optimistic = { playing: now, until: Date.now() + 2000 };
       document.body.classList.toggle('playing', now);
       if (S.media) { S.media.pos = curPos(); S.media.at = Date.now(); S.media.playing = now; }
-    } else {
-      document.body.classList.add('skipping');
-      clearTimeout(window.skipT); window.skipT = setTimeout(() => document.body.classList.remove('skipping'), 1800);
-    }
+    } else carouselOut(k === 'next' ? 1 : -1);
     if (navigator.vibrate) navigator.vibrate(8);
     cmd({ op: 'media', key: k });
   };
@@ -87,7 +84,60 @@ function accentFrom(dataUrl) {
   img.src = dataUrl;
 }
 
-let lastCover = null;
+// ---------- carrossel ao trocar de música ----------
+// toque em próxima/anterior: a capa sai para o lado na hora; quando o PC confirma a música nova, ela entra pelo outro lado
+const carousel = { phase: 'idle', dir: 1, out: null, timer: null };
+const slideEls = () => [document.querySelector('.cover-wrap'), document.querySelector('.now-text')];
+const EASE_OUT = 'cubic-bezier(.4, 0, .9, .6)', EASE_IN = 'cubic-bezier(.15, .9, .3, 1.15)';
+function carouselOut(dir) {
+  if (carousel.phase === 'out') return carousel.out;
+  carousel.phase = 'out'; carousel.dir = dir;
+  const anims = slideEls().map((el, i) => el.animate([
+    { transform: 'translateX(0) rotateY(0) scale(1)', opacity: 1 },
+    { transform: `translateX(${-dir * 75}%) rotateY(${dir * 35}deg) scale(.78)`, opacity: 0 },
+  ], { duration: 240 + i * 40, easing: EASE_OUT, fill: 'forwards' }));
+  carousel.out = Promise.all(anims.map((x) => x.finished.catch(() => {})));
+  // a música não mudou (ex.: player sem próxima)? volta pelo mesmo lado
+  clearTimeout(carousel.timer);
+  carousel.timer = setTimeout(() => { if (carousel.phase === 'out') carouselIn(-dir); }, 2200);
+  return carousel.out;
+}
+function carouselIn(fromDir) {
+  clearTimeout(carousel.timer);
+  carousel.phase = 'in';
+  slideEls().forEach((el, i) => {
+    el.getAnimations().forEach((x) => x.cancel());
+    const a = el.animate([
+      { transform: `translateX(${fromDir * 75}%) rotateY(${-fromDir * 35}deg) scale(.78)`, opacity: 0 },
+      { transform: 'translateX(0) rotateY(0) scale(1)', opacity: 1 },
+    ], { duration: 420 + i * 60, delay: i * 30, easing: EASE_IN, fill: 'backwards' });
+    a.finished.then(() => { carousel.phase = 'idle'; }).catch(() => {});
+  });
+}
+
+let lastCover = null, bdFlip = false;
+function applyCover(cover) {
+  if (cover === lastCover) return;
+  lastCover = cover;
+  $('cover').src = cover; $('miniCover').src = cover;
+  if (cover) {
+    // fundo: a camada nova aparece por cima da antiga (fade), sem piscar preto
+    bdFlip = !bdFlip;
+    const on = $(bdFlip ? 'bdA' : 'bdB'), off = $(bdFlip ? 'bdB' : 'bdA');
+    on.style.backgroundImage = `url("${cover}")`; on.style.zIndex = 1; off.style.zIndex = 0;
+    on.classList.remove('show'); void on.offsetWidth; on.classList.add('show');
+    setTimeout(() => off.classList.remove('show'), 1100);
+    accentFrom(cover);
+  } else document.documentElement.style.setProperty('--accent', '160 200 255');
+}
+function applyText(m, has) {
+  $('title').textContent = has ? m.title : 'Nada tocando';
+  $('artist').textContent = has ? (m.artist || '') : '';
+  $('miniTitle').textContent = has ? m.title : 'Nada tocando';
+  $('miniArtist').textContent = has ? (m.artist || '') : '';
+}
+
+let shownSong = null;
 function renderMedia() {
   const m = S.media || {};
   const has = !!(m.title && !m.none);
@@ -95,20 +145,19 @@ function renderMedia() {
   if (optimistic && Date.now() < optimistic.until && m.playing !== optimistic.playing) m.playing = optimistic.playing;
   else optimistic = null;
   document.body.classList.toggle('playing', !!m.playing);
-  if (m.title !== renderMedia.lastTitle) { renderMedia.lastTitle = m.title; document.body.classList.remove('skipping'); }
-  $('title').textContent = has ? m.title : 'Nada tocando';
-  $('artist').textContent = has ? (m.artist || '') : '';
-  $('miniTitle').textContent = has ? m.title : 'Nada tocando';
-  $('miniArtist').textContent = has ? (m.artist || '') : '';
   $('nowSource').textContent = has ? 'Tocando no ' + appName(m.app) : 'Tocando agora';
   const cover = m.cover ? 'data:image/jpeg;base64,' + m.cover : '';
-  if (cover !== lastCover) {
-    lastCover = cover;
-    $('cover').src = cover; $('miniCover').src = cover;
-    if (cover) { $('backdropImg').style.backgroundImage = `url("${cover}")`; accentFrom(cover); }
-    else document.documentElement.style.setProperty('--accent', '160 200 255');
+  const song = has ? m.title + '|' + (m.artist || '') : '';
+  if (shownSong !== null && song !== shownSong && has) {
+    // música mudou: carrossel (se a troca veio do PC, sai para a esquerda como "próxima")
+    shownSong = song;
+    const dir = carousel.phase === 'out' ? carousel.dir : 1;
+    carouselOut(dir).then(() => { applyText(S.media || m, true); applyCover(S.media && S.media.cover ? 'data:image/jpeg;base64,' + S.media.cover : cover); carouselIn(dir); });
+  } else {
+    shownSong = song;
+    if (carousel.phase !== 'out') { applyText(m, has); applyCover(cover); }
   }
-  $('backdrop').classList.toggle('on', !!cover && !!m.playing);
+  $('backdrop').classList.toggle('on', !!cover);
   tickProgress();
 }
 function appName(id) {

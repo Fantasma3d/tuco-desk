@@ -3,8 +3,8 @@
 const EventEmitter = require('events');
 const fs = require('fs');
 const path = require('path');
-let COVER = '';
-try { COVER = fs.readFileSync(path.join(__dirname, 'mock-cover.jpg')).toString('base64'); } catch (_) { /* */ }
+const rd = (f) => { try { return fs.readFileSync(path.join(__dirname, f)).toString('base64'); } catch (_) { return ''; } };
+const COVERS = [rd('mock-cover.jpg'), rd('mock-cover2.jpg')];
 
 class MockAudio extends EventEmitter {
   constructor() {
@@ -42,8 +42,10 @@ class MockMedia extends EventEmitter {
     ];
     let i = 0; this.pos = 0;
     const emit = (cover) => this.emit('message', Object.assign({ app: 'Spotify.exe', playing: true, status: 'Playing', pos: this.pos, canSeek: true },
-      songs[i], cover ? { cover: i === 0 ? COVER : '' } : {}));
+      songs[i], cover ? { cover: COVERS[i] } : {}));
     this.emitNow = emit;
+    // simula o player: próxima/anterior trocam de música depois de ~300 ms
+    this.skip = (k) => { if (k !== 'next' && k !== 'prev') return; setTimeout(() => { i = (i + (k === 'next' ? 1 : songs.length - 1)) % songs.length; this.pos = 0; emit(true); }, 300); };
     emit(true);
     this.t = setInterval(() => { this.pos += 3; if (this.pos > songs[i].dur) { this.pos = 0; i = (i + 1) % songs.length; emit(true); } else emit(false); }, 3000);
     this.t.unref();
