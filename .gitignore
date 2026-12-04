@@ -4,3 +4,10 @@ android/build/
 android/app/build/
 android/local.properties
 *.apk
+
+# chaves de assinatura e segredos nunca vão para o git
+*.jks
+*.keystore
+*.p12
+keystore.properties
+.env

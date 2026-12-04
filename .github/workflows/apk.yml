@@ -21,8 +21,23 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.10.2'
+      - name: Preparar chave de assinatura
+        env:
+          TUCO_KEYSTORE_B64: ${{ secrets.TUCO_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$TUCO_KEYSTORE_B64" ]; then
+            echo "$TUCO_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/tuco-release.jks"
+            echo "TUCO_KEYSTORE=$RUNNER_TEMP/tuco-release.jks" >> "$GITHUB_ENV"
+          elif [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            echo "::error::Segredo TUCO_KEYSTORE_B64 ausente: o release precisa da chave oficial para atualizar por cima."
+            exit 1
+          else
+            echo "::warning::Sem chave oficial; o APK sai assinado com a chave de debug."
+          fi
       - name: Compilar APK
         working-directory: android
+        env:
+          TUCO_KEY_PASSWORD: ${{ secrets.TUCO_KEY_PASSWORD }}
         run: gradle --no-daemon assembleRelease
       - name: Renomear
         run: cp android/app/build/outputs/apk/release/app-release.apk TucoDesk-${{ github.run_number }}.apk

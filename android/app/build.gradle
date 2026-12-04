@@ -12,20 +12,28 @@ android {
         versionName = "0.2.${System.getenv('GITHUB_RUN_NUMBER') ?: '0'}"
     }
 
+    // Assinatura: a chave NÃO fica no repositório. No GitHub Actions ela vem dos segredos
+    // TUCO_KEYSTORE_B64 / TUCO_KEY_PASSWORD (o workflow grava o arquivo e exporta TUCO_KEYSTORE).
+    // Sem chave (fork, build local), o release é assinado com a chave de debug para continuar instalável.
+    def tucoKeystore = System.getenv('TUCO_KEYSTORE')
+    def tucoPassword = System.getenv('TUCO_KEY_PASSWORD')
+    def hasTucoKey = tucoKeystore && tucoPassword && file(tucoKeystore).exists()
+
     signingConfigs {
-        // chave própria do app (fica no repositório privado) para as atualizações instalarem por cima
-        tuco {
-            storeFile file('tuco-release.jks')
-            storePassword 'tucodesk'
-            keyAlias 'tuco'
-            keyPassword 'tucodesk'
+        if (hasTucoKey) {
+            tuco {
+                storeFile file(tucoKeystore)
+                storePassword tucoPassword
+                keyAlias System.getenv('TUCO_KEY_ALIAS') ?: 'tuco'
+                keyPassword tucoPassword
+            }
         }
     }
 
     buildTypes {
         release {
             minifyEnabled false
-            signingConfig signingConfigs.tuco
+            signingConfig hasTucoKey ? signingConfigs.tuco : signingConfigs.debug
         }
     }
 
