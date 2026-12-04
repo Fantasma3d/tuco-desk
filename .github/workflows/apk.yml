@@ -24,9 +24,13 @@ jobs:
       - name: Preparar chave de assinatura
         env:
           TUCO_KEYSTORE_B64: ${{ secrets.TUCO_KEYSTORE_B64 }}
+        shell: bash
         run: |
+          set -eo pipefail
           if [ -n "$TUCO_KEYSTORE_B64" ]; then
-            echo "$TUCO_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/tuco-release.jks"
+            # tolera quebras de linha, espaços e cabeçalhos "-----BEGIN ...-----" colados junto
+            printf '%s' "$TUCO_KEYSTORE_B64" | grep -v -- '-----' | tr -d ' \r\n\t' | base64 -d > "$RUNNER_TEMP/tuco-release.jks"
+            echo "Chave: $(stat -c %s "$RUNNER_TEMP/tuco-release.jks") bytes, sha256 $(sha256sum "$RUNNER_TEMP/tuco-release.jks" | cut -c1-16), início $(head -c 4 "$RUNNER_TEMP/tuco-release.jks" | od -An -tx1 | tr -d ' ')"
             echo "TUCO_KEYSTORE=$RUNNER_TEMP/tuco-release.jks" >> "$GITHUB_ENV"
           elif [ "$GITHUB_REF" = "refs/heads/main" ]; then
             echo "::error::Segredo TUCO_KEYSTORE_B64 ausente: o release precisa da chave oficial para atualizar por cima."
