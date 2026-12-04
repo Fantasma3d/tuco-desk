@@ -352,6 +352,20 @@ setInterval(() => {
 function moveRest() { const b = $('restBox'); b.style.left = (20 + Math.random() * 60) + '%'; b.style.top = (20 + Math.random() * 60) + '%'; }
 setInterval(() => { if (!$('rest').hidden) moveRest(); }, 60000);
 
+// ---------- brilho (só no app Android com sensor de luz) ----------
+// Automático = sensor de luz. Se você mexer no brilho pelo celular, o app solta o controle (vira "do celular").
+function renderBright(auto) {
+  $('brightChip').classList.toggle('on', auto);
+  $('brightText').textContent = auto ? 'Brilho automático (sensor)' : 'Brilho do celular · toque p/ automático';
+}
+if (app && app.hasLightSensor && app.hasLightSensor()) {
+  $('brightChip').hidden = false;
+  renderBright(app.isAutoBrightness());
+  $('brightChip').onclick = () => { const on = !app.isAutoBrightness(); app.setAutoBrightness(on); renderBright(on); };
+  window.onBrightnessMode = renderBright;
+}
+if (app && app.setBrightness) app.setBrightness(-1); // página nova: nunca começa presa no brilho do descanso
+
 // ---------- conexão ----------
 async function pair() {
   const r = await fetch('/api/pair', { method: 'POST', headers: { 'Content-Type': 'application/json' },

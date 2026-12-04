@@ -53,6 +53,7 @@ public class MainActivity extends Activity {
     final Handler ui = new Handler(Looper.getMainLooper());
     volatile boolean searching = false;
     volatile String base = null;
+    Brightness bright;
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -98,8 +99,17 @@ public class MainActivity extends Activity {
 
         setContentView(root);
         immersive();
+        bright = new Brightness(this, auto -> ui.post(() -> {
+            if (web != null) web.evaluateJavascript("window.onBrightnessMode && window.onBrightnessMode(" + auto + ")", null);
+        }));
         startSearch("Procurando o PC…");
     }
+
+    @Override
+    protected void onResume() { super.onResume(); bright.start(); }
+
+    @Override
+    protected void onPause() { bright.stop(); super.onPause(); }
 
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
@@ -279,14 +289,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void forgetToken() { prefs.edit().remove("token").apply(); }
         // a página pede quando a conexão com o PC cai por muito tempo (ex.: o IP do tethering mudou)
         @JavascriptInterface public void reconnect() { startSearch("Reconectando…"); }
-        // brilho da tela de 0.0 a 1.0; -1 devolve o automático (usado no modo descanso do AMOLED)
-        @JavascriptInterface public void setBrightness(float v) {
-            ui.post(() -> {
-                WindowManager.LayoutParams lp = getWindow().getAttributes();
-                lp.screenBrightness = v < 0 ? WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE : Math.max(0.01f, Math.min(1f, v));
-                getWindow().setAttributes(lp);
-            });
-        }
+        // modo descanso do AMOLED: 0.0 a 1.0 baixa o brilho; -1 volta ao normal (automático ou o do celular)
+        @JavascriptInterface public void setBrightness(float v) { bright.setRest(v); }
+        @JavascriptInterface public void setAutoBrightness(boolean on) { bright.setAuto(on); }
+        @JavascriptInterface public boolean isAutoBrightness() { return bright.isAuto(); }
+        @JavascriptInterface public boolean hasLightSensor() { return bright.hasSensor(); }
         @JavascriptInterface public String version() {
             try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return "?"; }
         }
