@@ -6,6 +6,9 @@ on:
     paths: ['android/**', '.github/workflows/apk.yml']
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -28,3 +31,10 @@ jobs:
           name: TucoDesk-apk
           path: TucoDesk-*.apk
           retention-days: 30
+      - name: Publicar release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v0.2.${{ github.run_number }}" TucoDesk-${{ github.run_number }}.apk \
+            --title "Tuco Desk 0.2.${{ github.run_number }}" --notes "APK gerado automaticamente a partir de ${{ github.sha }}." --latest
