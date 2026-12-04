@@ -56,9 +56,42 @@ function Get-Cover($thumb) {
   } catch { $script:coverErr = 'img: ' + $_.Exception.Message; return $null }
 }
 
+# comandos do servidor (ex.: pular para um momento da musica) chegam pelo stdin, lidos sem travar o loop
+$stdin = New-Object System.IO.StreamReader([Console]::OpenStandardInput(), [System.Text.Encoding]::UTF8)
+$readTask = $stdin.ReadLineAsync()
+
+# posicao "agora": o SMTC informa a posicao do ultimo update do app; soma o tempo desde entao se estiver tocando
+function Now-Pos($tl, $playing) {
+  $pos = $tl.Position.TotalSeconds
+  if ($playing -and $tl.LastUpdatedTime.Year -gt 2000) {
+    $pos += ([DateTimeOffset]::Now - $tl.LastUpdatedTime).TotalSeconds
+  }
+  $dur = ($tl.EndTime - $tl.StartTime).TotalSeconds
+  if ($dur -gt 0) { $pos = [math]::Min([math]::Max($pos, 0), $dur) }
+  return $pos
+}
+
 $lastKey = ''; $lastCover = $null; $coverKey = ''; $coverSent = ''; $tries = @{}; $tick = 0
+$lastPos = 0.0; $lastEmitAt = [DateTimeOffset]::Now; $lastPlaying = $false
 while ($true) {
   try {
+    # --- comandos ---
+    while ($readTask.IsCompleted) {
+      $line = $readTask.Result
+      if ($null -eq $line) { exit 0 }
+      $readTask = $stdin.ReadLineAsync()
+      try {
+        $c = $line | ConvertFrom-Json
+        $cur = $mgr.GetCurrentSession()
+        if ($c.op -eq 'seek' -and $cur) {
+          $ticks = [long]([double]$c.value * 10000000)
+          $ok = Await ($cur.TryChangePlaybackPositionAsync($ticks)) ([bool])
+          Emit @{ id = $c.id; ok = [bool]$ok; seek = $true }
+          $lastKey = ''   # forca mandar o estado novo ja
+        } else { Emit @{ id = $c.id; ok = $false; error = 'sem sessao de midia' } }
+      } catch { Emit @{ id = $null; ok = $false; error = [string]$_.Exception.Message } }
+    }
+
     $s = $mgr.GetCurrentSession()
     if (-not $s) {
       if ($lastKey -ne 'none' -or $tick % 15 -eq 0) { Emit @{ playing = $false; none = $true }; $lastKey = 'none' }
@@ -74,21 +107,28 @@ while ($true) {
       if ($tries.Count -gt 200) { $tries = @{} }
       if ($coverKey -eq $songKey) { $curCover = $lastCover; $curCoverId = $songKey } else { $curCover = ''; $curCoverId = 'none|' + $songKey }
       $status = [string]$pb.PlaybackStatus
+      $playing = ($status -eq 'Playing')
       $key = $songKey + '|' + $status
       $newCover = ($curCoverId -ne $coverSent)
-      if ($key -ne $lastKey -or $newCover -or $tick % 15 -eq 0) {
+      $pos = Now-Pos $tl $playing
+      # onde a barra deveria estar se ninguem mexeu; diferenca > 1,5 s = alguem pulou a musica no PC
+      $expected = $lastPos
+      if ($lastPlaying) { $expected += ([DateTimeOffset]::Now - $lastEmitAt).TotalSeconds }
+      $jumped = [math]::Abs($pos - $expected) -gt 1.5
+      if ($key -ne $lastKey -or $newCover -or $jumped -or $tick % 9 -eq 0) {
         $o = @{
           app = [string]$s.SourceAppUserModelId; title = [string]$p.Title; artist = [string]$p.Artist; album = [string]$p.AlbumTitle
-          playing = ($status -eq 'Playing'); status = $status
-          pos = [math]::Round($tl.Position.TotalSeconds, 1); dur = [math]::Round(($tl.EndTime - $tl.StartTime).TotalSeconds, 1)
-          at = [DateTimeOffset]::Now.ToUnixTimeMilliseconds()
+          playing = $playing; status = $status
+          pos = [math]::Round($pos, 2); dur = [math]::Round(($tl.EndTime - $tl.StartTime).TotalSeconds, 1)
+          canSeek = [bool]$pb.Controls.IsPlaybackPositionEnabled
         }
         # a capa so vai quando muda (economiza banda); musica nova sem capa manda cover = ''
         if ($newCover) { $o.cover = $curCover; $coverSent = $curCoverId; if (-not $curCover -and $script:coverErr) { $o.coverErr = $script:coverErr } }
         Emit $o; $lastKey = $key
+        $lastPos = $pos; $lastEmitAt = [DateTimeOffset]::Now; $lastPlaying = $playing
       }
     }
   } catch { Emit @{ error = [string]$_.Exception.Message } }
   $tick++
-  Start-Sleep -Milliseconds 350
+  Start-Sleep -Milliseconds 300
 }

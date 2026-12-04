@@ -122,13 +122,44 @@ function appName(id) {
 }
 function tickProgress() {
   const m = S.media || {};
+  if (seek.dragging) return;
   if (!m.dur) { $('prog').style.width = '0'; $('miniProg').style.width = '0'; $('tPos').textContent = '0:00'; $('tDur').textContent = '0:00'; return; }
   const pos = curPos();
   const pct = (pos / m.dur * 100).toFixed(2) + '%';
-  $('prog').style.width = pct; $('miniProg').style.width = pct;
+  $('prog').style.width = pct; $('miniProg').style.width = pct; $('thumb').style.left = pct;
   $('tPos').textContent = fmt(pos); $('tDur').textContent = fmt(m.dur);
 }
-setInterval(tickProgress, 1000);
+setInterval(tickProgress, 500);
+
+// ---------- escolher o momento da música ----------
+// toque na barra: aparece a bolinha; arrasta e solta para pular. Some sozinha depois de 3 s parada.
+const seek = { dragging: false, target: 0, hideT: null };
+const progEl = $('progress');
+function seekAt(e) {
+  const r = progEl.querySelector('.track').getBoundingClientRect();
+  const f = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+  const m = S.media || {}; seek.target = f * (m.dur || 0);
+  const pct = (f * 100).toFixed(2) + '%';
+  $('prog').style.width = pct; $('thumb').style.left = pct; $('tPos').textContent = fmt(seek.target);
+}
+function armHide() { clearTimeout(seek.hideT); seek.hideT = setTimeout(() => progEl.classList.remove('seek'), 3000); }
+progEl.addEventListener('pointerdown', (e) => {
+  const m = S.media || {};
+  if (!m.dur || m.canSeek === false) { progEl.classList.add('noseek'); setTimeout(() => progEl.classList.remove('noseek'), 600); return; }
+  if (!progEl.classList.contains('seek')) { progEl.classList.add('seek'); tickProgress(); armHide(); return; } // 1º toque só mostra
+  seek.dragging = true; progEl.classList.add('dragging'); progEl.setPointerCapture(e.pointerId); clearTimeout(seek.hideT); seekAt(e);
+});
+progEl.addEventListener('pointermove', (e) => { if (seek.dragging) seekAt(e); });
+function endSeek() {
+  if (!seek.dragging) return;
+  seek.dragging = false; progEl.classList.remove('dragging');
+  const m = S.media || {};
+  m.pos = seek.target; m.at = Date.now(); // a barra já fica no lugar novo
+  if (navigator.vibrate) navigator.vibrate(8);
+  cmd({ op: 'seek', value: +seek.target.toFixed(2) });
+  tickProgress(); armHide();
+}
+progEl.addEventListener('pointerup', endSeek); progEl.addEventListener('pointercancel', endSeek);
 
 // ---------- volume ----------
 const dragging = new Set();

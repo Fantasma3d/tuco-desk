@@ -25,7 +25,16 @@ function broadcast(event, data) {
   const msg = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
   for (const res of clients) res.write(msg);
 }
-function setState(key, value) { state[key] = value; broadcast(key, value); }
+function setState(key, value) { state[key] = value; broadcast(key, key === 'media' ? mediaNow() : value); }
+// posição da música corrigida para "agora" (o estado guardado pode ter alguns segundos)
+function mediaNow() {
+  const m = state.media; if (!m) return m;
+  const out = Object.assign({}, m);
+  if (m.playing && m.recv) out.pos = Math.min((m.pos || 0) + (Date.now() - m.recv) / 1000, m.dur || Infinity);
+  delete out.recv;
+  return out;
+}
+function snapshot() { return Object.assign({}, state, { media: mediaNow() }); }
 
 // ---------- áudio ----------
 const audio = MOCK ? new MockAudio() : new RpcWorker('audio-worker.ps1');
@@ -54,9 +63,11 @@ setInterval(async () => {
 }, 1500).unref();
 
 // ---------- tocando agora ----------
-const media = MOCK ? new MockMedia() : new PsWorker('media-worker.ps1');
+const media = MOCK ? new MockMedia() : new RpcWorker('media-worker.ps1');
 media.on('message', (m) => {
+  if ('id' in m) return;                     // resposta de comando (seek), não é estado
   if (m.error) { console.warn('[media]', m.error); return; }
+  m.recv = Date.now();
   const prev = state.media || {};
   const next = Object.assign({}, m);
   if (!('cover' in m)) next.cover = prev.cover || ''; // a capa só vem quando muda
@@ -115,6 +126,11 @@ async function handleCmd(c) {
     }
     case 'muteApp': { const pid = int(c.pid, 0, 2 ** 31); return pid === null ? bad() : audioCall('muteApp', { pid, value: !!c.value }); }
     case 'media': return MEDIA_KEYS.has(c.key) ? keys.call('media', { key: c.key }) : bad();
+    case 'seek': {
+      const v = Number(c.value), dur = (state.media && state.media.dur) || 0;
+      if (!Number.isFinite(v) || v < 0 || (dur && v > dur)) return bad();
+      return media.call('seek', { value: v }, 4000);
+    }
     case 'todoAdd': case 'todoToggle': case 'todoDelete': case 'todoClearDone': return todoCmd(c);
     default: return bad();
   }
@@ -192,11 +208,11 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true, token });
     }
     if (p.startsWith('/api/') && !authed(req)) return sendJson(res, 401, { ok: false, error: 'pareamento necessário' });
-    if (req.method === 'GET' && p === '/api/state') { if (!state.audio) await audioCall('state'); return sendJson(res, 200, state); }
+    if (req.method === 'GET' && p === '/api/state') { if (!state.audio) await audioCall('state'); return sendJson(res, 200, snapshot()); }
     if (req.method === 'GET' && p === '/api/events') {
       res.writeHead(200, Object.assign({ 'Content-Type': 'text/event-stream', Connection: 'keep-alive' }, SECURITY));
       res.write('retry: 1500\n\n');
-      for (const k of Object.keys(state)) if (state[k]) res.write(`event: ${k}\ndata: ${JSON.stringify(state[k])}\n\n`);
+      { const snap = snapshot(); for (const k of Object.keys(snap)) if (snap[k]) res.write(`event: ${k}\ndata: ${JSON.stringify(snap[k])}\n\n`); }
       clients.add(res); updatePhone();
       req.on('close', () => { clients.delete(res); updatePhone(); });
       if (!state.audio) audioCall('state');

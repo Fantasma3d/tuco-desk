@@ -70,7 +70,16 @@ body:not(.playing) .cover-wrap { transform: scale(.88); }
 .title { font-size: 24px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: rgb(var(--accent)); filter: brightness(1.25); }
 .artist { font-size: 17px; color: var(--text2); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .progress { width: 100%; }
-.track { height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .14); overflow: hidden; }
+.progress { padding: 14px 0 0; margin-top: -14px; touch-action: none; } /* área de toque maior */
+.track { height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .14); position: relative; transition: height .2s; }
+.track i { border-radius: 3px; }
+.thumb { position: absolute; top: 50%; left: 0; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: #f4f4f6;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, .5), 0 0 0 6px rgb(var(--accent) / .25); transform: scale(0); transition: transform .2s; pointer-events: none; }
+.progress.seek .track { height: 9px; }
+.progress.seek .thumb { transform: scale(1); }
+.progress.seek .track i, .progress.dragging .track i { transition: none; }
+.progress.seek #tPos { color: rgb(var(--accent)); font-weight: 600; }
+.progress.noseek { opacity: .6; }
 .track i, .mini-bar i, .meter i { display: block; height: 100%; width: 0; background: rgb(var(--accent)); border-radius: inherit; transition: width .9s linear; }
 .times { display: flex; justify-content: space-between; font-size: 12px; color: var(--text3); margin-top: 6px; font-variant-numeric: tabular-nums; }
 .controls { display: flex; align-items: center; justify-content: center; gap: 34px; margin: 18px 0 22px; }

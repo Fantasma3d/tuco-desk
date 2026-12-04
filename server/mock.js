@@ -34,16 +34,18 @@ class MockAudio extends EventEmitter {
 }
 
 class MockMedia extends EventEmitter {
+  async call(op, a) { if (op === 'seek') { this.pos = a.value; this.emitNow(false); return { ok: true }; } return { ok: false }; }
   start() {
     const songs = [
       { title: 'Música de Exemplo', artist: 'Artista Teste', album: 'Álbum', dur: 214 },
       { title: 'Outra Faixa', artist: 'Banda Simulada', album: 'Single', dur: 187 },
     ];
-    let i = 0, pos = 0;
-    const emit = (cover) => this.emit('message', Object.assign({ app: 'Spotify.exe', playing: true, status: 'Playing', pos, at: Date.now() },
+    let i = 0; this.pos = 0;
+    const emit = (cover) => this.emit('message', Object.assign({ app: 'Spotify.exe', playing: true, status: 'Playing', pos: this.pos, canSeek: true },
       songs[i], cover ? { cover: i === 0 ? COVER : '' } : {}));
+    this.emitNow = emit;
     emit(true);
-    this.t = setInterval(() => { pos += 5; if (pos > songs[i].dur) { pos = 0; i = (i + 1) % songs.length; emit(true); } else emit(false); }, 5000);
+    this.t = setInterval(() => { this.pos += 3; if (this.pos > songs[i].dur) { this.pos = 0; i = (i + 1) % songs.length; emit(true); } else emit(false); }, 3000);
     this.t.unref();
   }
   stop() { clearInterval(this.t); }
