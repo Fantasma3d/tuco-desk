@@ -1,0 +1,48 @@
+'use strict';
+// Simulação do Windows para desenvolver a tela fora do PC (Linux/macOS ou TUCO_MOCK=1).
+const EventEmitter = require('events');
+
+class MockAudio extends EventEmitter {
+  constructor() {
+    super();
+    this.s = { master: 42, muted: false, apps: [
+      { id: 'a', pid: 1200, name: 'Spotify', title: 'Spotify Premium', volume: 80, muted: false, active: true, system: false },
+      { id: 'b', pid: 3400, name: 'Google Chrome', title: 'YouTube', volume: 100, muted: false, active: true, system: false },
+      { id: 'c', pid: 5600, name: 'Discord', title: '', volume: 65, muted: false, active: false, system: false },
+      { id: 'd', pid: 0, name: 'Sons do sistema', title: '', volume: 50, muted: false, active: false, system: true },
+    ] };
+  }
+  start() {}
+  stop() {}
+  async call(op, a = {}) {
+    const app = (pid) => this.s.apps.find((x) => x.pid === pid);
+    switch (op) {
+      case 'state': break;
+      case 'setMaster': this.s.master = a.value; break;
+      case 'muteMaster': this.s.muted = a.value; break;
+      case 'setApp': if (app(a.pid)) app(a.pid).volume = a.value; break;
+      case 'muteApp': if (app(a.pid)) app(a.pid).muted = a.value; break;
+      case 'media': this.emit('mediaKey', a.key); return { ok: true, result: { ok: true } };
+      default: return { ok: false, error: 'comando desconhecido' };
+    }
+    return { ok: true, result: JSON.parse(JSON.stringify(this.s)) };
+  }
+}
+
+class MockMedia extends EventEmitter {
+  start() {
+    const songs = [
+      { title: 'Música de Exemplo', artist: 'Artista Teste', album: 'Álbum', dur: 214 },
+      { title: 'Outra Faixa', artist: 'Banda Simulada', album: 'Single', dur: 187 },
+    ];
+    let i = 0, pos = 0;
+    const emit = (cover) => this.emit('message', Object.assign({ app: 'Spotify.exe', playing: true, status: 'Playing', pos, at: Date.now() },
+      songs[i], cover ? { cover: '' } : {}));
+    emit(true);
+    this.t = setInterval(() => { pos += 5; if (pos > songs[i].dur) { pos = 0; i = (i + 1) % songs.length; emit(true); } else emit(false); }, 5000);
+    this.t.unref();
+  }
+  stop() { clearInterval(this.t); }
+}
+
+module.exports = { MockAudio, MockMedia };

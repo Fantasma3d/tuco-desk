@@ -1,0 +1,30 @@
+name: APK
+
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/apk.yml']
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - name: Compilar APK
+        working-directory: android
+        run: gradle --no-daemon assembleRelease
+      - name: Renomear
+        run: cp android/app/build/outputs/apk/release/app-release.apk TucoDesk-${{ github.run_number }}.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TucoDesk-apk
+          path: TucoDesk-*.apk
+          retention-days: 30

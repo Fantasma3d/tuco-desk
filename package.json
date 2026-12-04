@@ -1,0 +1,13 @@
+{
+  "name": "tuco-desk",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Painel de mesa no celular Android pelo cabo USB: volume, mídia, to-do e monitor da GPU.",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "mock": "node server/index.js",
+    "test": "node test/server.test.js"
+  },
+  "engines": { "node": ">=20" }
+}

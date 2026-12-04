@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Tuco Desk</title>
+<link rel="stylesheet" href="/test.css">
+</head>
+<body>
+<!-- Tela de teste do passo 1. A tela de verdade (AMOLED) vem no passo 2. -->
+<div id="pair" hidden>
+  <h2>Parear com o PC</h2>
+  <p>Digite o código de 4 dígitos que aparece na janela do Tuco Desk no PC.</p>
+  <input id="code" inputmode="numeric" maxlength="4" autocomplete="off">
+  <button id="pairBtn">Parear</button>
+  <p id="pairMsg"></p>
+</div>
+<header><b>Tuco Desk</b> <span id="phone">…</span></header>
+<section id="now"><img id="cover" alt=""><div><div id="title">—</div><div id="artist"></div></div></section>
+<section class="row">
+  <button data-key="prev">⏮</button><button data-key="playpause">⏯</button><button data-key="next">⏭</button>
+</section>
+<section>
+  <label>Volume geral <span id="mv"></span></label>
+  <div class="row"><input id="master" type="range" min="0" max="100"><button id="mute">🔇</button></div>
+</section>
+<section id="apps"></section>
+<script src="/test.js"></script>
+</body>
+</html>
