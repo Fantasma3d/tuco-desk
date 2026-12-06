@@ -101,8 +101,14 @@ body:not(.playing) .cover-wrap { transform: scale(.88); }
 
 /* slider de vidro */
 input[type=range] { -webkit-appearance: none; appearance: none; flex: 1; height: 34px; background: transparent; margin: 0; touch-action: pan-y; }
+/* contraste garantido em qualquer tema/cor: o preenchimento é a cor de destaque clareada com branco (destaca até sobre
+   uma capa da mesma cor), e o trilho vazio é um sulco escuro com contorno claro (aparece sobre capa clara e sobre preto) */
+input[type=range] { --fill: rgb(var(--accent)); --fill: color-mix(in srgb, rgb(var(--accent)) 62%, #fff);
+  --groove: rgba(0, 0, 0, .42); --groove-edge: rgba(255, 255, 255, .3); }
+html.theme-amoled input[type=range], html.theme-graphite input[type=range] { --groove: rgba(255, 255, 255, .14); --groove-edge: rgba(255, 255, 255, .22); }
 input[type=range]::-webkit-slider-runnable-track { height: 8px; border-radius: 4px;
-  background: linear-gradient(90deg, rgb(var(--accent)) var(--p, 0%), rgba(255, 255, 255, .16) var(--p, 0%)); }
+  background: linear-gradient(90deg, var(--fill) var(--p, 0%), var(--groove) var(--p, 0%));
+  box-shadow: inset 0 0 0 1px var(--groove-edge), 0 0 0 1px rgba(0, 0, 0, .35); }
 /* bolinha escondida: só aparece enquanto o dedo está no slider, e é de vidro (transparente) */
 input[type=range]::-webkit-slider-runnable-track { transition: height .18s ease, margin .18s ease; }
 input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -10px; border-radius: 50%;
