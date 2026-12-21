@@ -40,11 +40,16 @@ You need a PC running **Windows 10 or 11** and a phone running **Android 8 or ne
 ### 1. On the PC
 
 1. Install [Node.js](https://nodejs.org) (LTS, version 20 or newer).
-2. From the [latest release](https://github.com/Fantasma3d/tuco-desk/releases/latest), download **Source code (zip)** and extract it to a permanent folder (for example `Documents\TucoDesk`).
-3. Double-click **`Iniciar-Tuco.bat`**. Tuco Desk starts hidden, with a **T** icon in the system tray next to the clock.
+2. From the [releases](https://github.com/Fantasma3d/tuco-desk/releases), download the newest **`TucoDesk-PC-*-instalador.exe`** (releases named *Tuco Desk para PC*) and run it. It installs for your user only, no admin needed.
+3. Tuco Desk opens its window and puts a **T** icon in the system tray next to the clock. Closing the window keeps it running in the tray; **Sair** in the tray menu really quits.
 4. The first time, Windows Firewall asks whether to allow Node.js: allow it on **both private and public networks** (the tethering network usually shows up as public).
 
-It adds itself to Windows startup. You can turn that off from the tray menu.
+It starts with Windows (hidden in the tray). You can turn that off in **Opções**. The installer is not code-signed yet, so Windows SmartScreen may ask you to click **More info › Run anyway**.
+
+<details><summary>Without the installer</summary>
+
+Download **Source code (zip)**, extract it to a permanent folder and double-click **`Iniciar-Tuco.bat`**. This runs the same server with a PowerShell tray icon; the window then opens in Edge's app mode.
+</details>
 
 ### 2. On the phone
 
