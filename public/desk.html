@@ -8,80 +8,123 @@
 <link rel="stylesheet" href="/desk.css">
 </head>
 <body>
-<aside class="side">
-  <div class="brand"><span class="logo">T</span><div><b>Tuco Desk</b><small id="srvLine">conectando…</small></div></div>
+<div class="drag" data-tauri-drag-region></div>
+<div class="winctl" id="winctl" hidden>
+  <button id="winMin" aria-label="Minimizar"><svg viewBox="0 0 24 24"><path d="M6 11.25h12v1.5H6z"/></svg></button>
+  <button id="winClose" aria-label="Fechar para a bandeja"><svg viewBox="0 0 24 24"><path d="m7.05 6 4.95 4.95L16.95 6 18 7.05 13.05 12 18 16.95 16.95 18 12 13.05 7.05 18 6 16.95 10.95 12 6 7.05z"/></svg></button>
+</div>
+
+<aside class="side glass">
+  <div class="brand" data-tauri-drag-region>
+    <span class="logo">T</span>
+    <div><b>Tuco Desk</b><small><i class="dot" id="srvDot"></i><span id="srvLine">conectando…</span></small></div>
+  </div>
   <nav>
-    <button class="nav on" data-page="phone"><svg viewBox="0 0 24 24"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 3v13h10V5zm5 14.2a1 1 0 1 0 0 1.6 1 1 0 0 0 0-1.6z"/></svg><span>Celular</span><i class="dot" id="navPhoneDot"></i></button>
-    <button class="nav" data-page="box"><svg viewBox="0 0 24 24"><path d="M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zm3 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm8 1a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm4.5-.5h-1v5h1z"/></svg><span>Button box</span><i class="dot" id="navBoxDot"></i></button>
+    <button class="nav on" data-page="phone"><span>Celular</span><em id="navPhone">–</em></button>
+    <button class="nav" data-page="box"><span>Button box</span><em id="navBox">–</em></button>
+    <div class="gap"></div>
+    <button class="nav" data-page="options"><span>Opções</span><em id="navOpt"></em></button>
   </nav>
-  <button class="mic-side" id="micSide" title="Ligar ou mutar o microfone"><svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1a7 7 0 0 0 6-6.9z"/></svg><span id="micSideText">Microfone</span></button>
+  <button class="mic-pill" id="micSide" title="Ligar ou mutar o microfone">
+    <svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1a7 7 0 0 0 6-6.9z"/></svg>
+    <span id="micSideText">Microfone</span>
+  </button>
 </aside>
 
 <main>
-  <div class="banner" id="offline" hidden>Sem resposta do servidor do Tuco. Ele está aberto pela bandeja?</div>
+  <div class="note bad" id="offline" hidden>Sem resposta do servidor do Tuco. Tentando de novo…</div>
 
   <!-- ================= CELULAR ================= -->
   <section class="page" id="page-phone">
-    <h1>Celular</h1>
-    <div class="grid2">
-      <div class="card">
-        <div class="label">Status</div>
-        <div class="status-line"><i class="dot big" id="phoneDot"></i><span id="phoneStatus">…</span></div>
-        <dl class="facts">
-          <dt>IP do PC</dt><dd id="pcIps">–</dd>
-          <dt>Porta</dt><dd id="pcPort">–</dd>
-          <dt>Ligado desde</dt><dd id="upSince">–</dd>
-        </dl>
-      </div>
-      <div class="card code-card">
-        <div class="label">Código de pareamento</div>
-        <div class="code" id="pairCode">····</div>
-        <p class="hint">Digite no app do celular para parear. Ele troca depois de cada uso.</p>
-        <button class="btn" id="newCode">Gerar outro código</button>
-      </div>
-    </div>
+    <div class="split">
+      <div class="col">
+        <h1 id="phoneTitle">Celular</h1>
+        <p class="sub" id="phoneSub"></p>
 
-    <div class="card">
-      <div class="label row">Celulares pareados <button class="btn ghost danger" id="forgetAll">Desparear todos</button></div>
-      <ul class="devices" id="devices"></ul>
-    </div>
+        <div class="label">Conexão</div>
+        <div class="group">
+          <div class="row"><span>Servidor do Tuco</span><em id="rowSrv">–</em><i class="dot" id="rowSrvDot"></i></div>
+          <div class="row"><span>Celulares conectados</span><em id="rowClients">–</em><i class="dot" id="rowClientsDot"></i></div>
+          <div class="row"><span>IP do PC</span><em class="sel" id="pcIps">–</em></div>
+          <div class="row"><span>Porta</span><em class="sel" id="pcPort">–</em></div>
+        </div>
+        <p class="foot"><i></i>O celular acha o PC sozinho pela rede do tethering USB.</p>
 
-    <div class="card">
-      <div class="label">Opções</div>
-      <label class="switch-row"><span><b>Iniciar com o Windows</b><small>Abre o Tuco escondido perto do relógio quando o PC liga.</small></span><input type="checkbox" id="autostart"><i class="sw"></i></label>
-      <div class="btn-row">
-        <button class="btn" id="openLog">Abrir log</button>
-        <button class="btn" id="restart">Reiniciar servidor</button>
+        <div class="label">Pareados</div>
+        <div class="group" id="devices"></div>
+        <div class="group" style="margin-top:10px"><button class="row act danger" id="forgetAll">Desparear todos</button></div>
+      </div>
+
+      <div class="stage">
+        <div class="phone-art">
+          <div class="phone-glow"></div>
+          <div class="phone-body">
+            <div class="phone-screen">
+              <small>Código de pareamento</small>
+              <div class="code" id="pairCode">····</div>
+              <small class="dim">Digite no app do celular</small>
+            </div>
+          </div>
+        </div>
+        <button class="pill-btn" id="newCode">Gerar outro código</button>
       </div>
     </div>
   </section>
 
   <!-- ================= BUTTON BOX ================= -->
   <section class="page" id="page-box" hidden>
-    <h1>Button box</h1>
+    <h1 id="boxTitle">Button box</h1>
+    <p class="sub" id="boxSub"></p>
 
-    <div class="banner warn" id="oldBox" hidden>
-      <span>O <b>buttonbox.exe</b> antigo ainda <span id="oldBoxWhat">está aberto</span>. Ele ocupa a porta da Arduino e o Tuco não consegue ler a caixa.</span>
-      <button class="btn" id="oldBoxOff">Desligar o antigo</button>
+    <div class="note warn" id="oldBox" hidden>
+      <span>O <b>buttonbox.exe</b> antigo ainda <span id="oldBoxWhat">está aberto</span>. Ele ocupa a porta da Arduino.</span>
+      <button class="pill-btn small" id="oldBoxOff">Desligar o antigo</button>
     </div>
 
-    <div class="grid2">
-      <div class="card">
-        <div class="label row">Arduino <label class="mini-switch" title="Ligar ou desligar a button box"><input type="checkbox" id="boxEnabled"><i class="sw"></i></label></div>
-        <div class="status-line"><i class="dot big" id="boxDot"></i><span id="boxStatus">…</span></div>
-        <p class="hint" id="boxDetail"></p>
+    <div class="two">
+      <div>
+        <div class="group">
+          <label class="row"><span><b>Usar a button box</b><small>Desligue para liberar a porta para o Arduino IDE.</small></span><input type="checkbox" id="boxEnabled"><i class="sw"></i></label>
+        </div>
+        <div class="label">Arduino</div>
+        <div class="group">
+          <div class="row"><span>Status</span><em id="boxStatus">–</em><i class="dot" id="boxDot"></i></div>
+          <div class="row"><span>Porta</span><em id="boxPort">–</em></div>
+        </div>
+        <p class="foot" id="boxDetail" hidden><i></i><span></span></p>
       </div>
-      <div class="card mic-card">
+      <div>
         <div class="label">Microfone</div>
-        <button class="mic-big" id="micBig"><svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1a7 7 0 0 0 6-6.9z"/></svg><span id="micBigText">…</span></button>
-        <p class="hint">Muta o microfone padrão do Windows, então vale para o Discord, o jogo e tudo mais.</p>
+        <div class="group">
+          <button class="row mic-row" id="micBig"><span><b id="micBigText">…</b><small>Microfone padrão do Windows: vale para o Discord, o jogo e tudo mais.</small></span><svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1a7 7 0 0 0 6-6.9z"/></svg></button>
+        </div>
       </div>
     </div>
 
-    <div class="card">
-      <div class="label row">Botões e interruptores <span class="saved" id="saved">salvo</span> <button class="btn ghost" id="resetMap">Voltar ao padrão</button></div>
-      <p class="hint">Aperte um botão da caixa: a linha dele acende. Tudo é salvo na hora.</p>
-      <div class="map" id="map"></div>
+    <div class="label row-label">Botões e interruptores <span class="saved" id="saved">salvo</span><button class="link" id="resetMap">Voltar ao padrão</button></div>
+    <div class="group map" id="map"></div>
+    <p class="foot"><i></i>Aperte um botão da caixa e a linha dele acende. Clique numa linha para mudar o que ela faz.</p>
+  </section>
+
+  <!-- ================= OPÇÕES ================= -->
+  <section class="page" id="page-options" hidden>
+    <h1>Opções</h1>
+    <p class="sub">Como o Tuco Desk roda no seu PC.</p>
+    <div class="col">
+      <div class="group">
+        <label class="row"><span><b>Iniciar com o Windows</b><small>Abre escondido na bandeja quando o PC liga.</small></span><input type="checkbox" id="autostart"><i class="sw"></i></label>
+      </div>
+      <div class="label">Servidor</div>
+      <div class="group">
+        <div class="row"><span>Ligado desde</span><em id="upSince">–</em></div>
+        <button class="row act" id="restart">Reiniciar servidor</button>
+        <button class="row act" id="openLog">Abrir log</button>
+      </div>
+      <div class="label">Sobre</div>
+      <div class="group">
+        <div class="row"><span>Tuco Desk</span><em id="appVersion">–</em></div>
+        <div class="row"><span>Fonte Instrument Sans</span><em>SIL Open Font License</em></div>
+      </div>
     </div>
   </section>
 </main>

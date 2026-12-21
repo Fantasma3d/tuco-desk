@@ -209,7 +209,7 @@ function localStatus() {
 }
 async function localCmd(c) {
   switch (c && c.op) {
-    case 'status': return { ok: true, result: Object.assign(localStatus(), { autostart: system.getAutostart(), oldBox: await system.oldBox(), mic: state.mic, bbox: box.state() }) };
+    case 'status': return { ok: true, result: Object.assign(localStatus(), { autostart: await system.getAutostart(), oldBox: await system.oldBox(), mic: state.mic, bbox: box.state() }) };
     case 'newCode': pairing.newCode(); broadcastLocal('local', localStatus()); return { ok: true };
     case 'forget': pairing.devices = []; pairing.save(); for (const r of clients) r.end(); broadcastLocal('local', localStatus()); return { ok: true };
     case 'forgetOne': {
@@ -218,7 +218,7 @@ async function localCmd(c) {
       if (pairing.devices.length === before) return bad();
       pairing.save(); broadcastLocal('local', localStatus()); return { ok: true };
     }
-    case 'autostart': return { ok: await system.setAutostart(!!c.value), result: system.getAutostart() };
+    case 'autostart': return { ok: await system.setAutostart(!!c.value), result: await system.getAutostart() };
     case 'openLog': return { ok: system.openLog() };
     case 'restart':
       if (!process.env.TUCO_LOG) return { ok: false, error: 'só funciona com o Tuco aberto pela bandeja' };
@@ -239,7 +239,7 @@ async function localCmd(c) {
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 const SECURITY = {
-  'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'self' http://ipc.localhost ipc:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
   'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-cache',
 };
 

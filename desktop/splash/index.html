@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Tuco Desk</title>
+<style>
+  html, body { margin: 0; height: 100%; color: #fff; font: 15px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; user-select: none; overflow: hidden;
+    background: #0b0c16 radial-gradient(60% 70% at 60% 50%, #2a2d6b, rgba(32, 33, 82, .5) 40%, transparent 75%); }
+  body { display: grid; place-items: center; }
+  .drag { position: fixed; inset: 0 0 auto 0; height: 40px; }
+  .box { text-align: center; }
+  .logo { width: 72px; height: 72px; margin: 0 auto 18px; border-radius: 20px; background: #121218; border: 1px solid rgba(255,255,255,.12);
+    display: grid; place-items: center; color: #4aaa88; font-weight: 800; font-size: 38px; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+  h1 { font-size: 22px; font-weight: 600; margin: 0 0 6px; }
+  p { color: rgba(235,235,245,.62); margin: 0; max-width: 420px; line-height: 1.45; }
+  .err { color: #ff9f8a; }
+  .close { position: fixed; top: 14px; right: 14px; width: 32px; height: 26px; border: 0; border-radius: 999px; background: rgba(60,62,100,.45); color: #ccc; font-size: 16px; }
+  .close:hover { background: #e5484d; color: #fff; }
+  a { color: #0a84ff; }
+</style>
+</head>
+<body>
+<div class="drag" data-tauri-drag-region></div>
+<button class="close" id="close" aria-label="Fechar">×</button>
+<div class="box">
+  <div class="logo">T</div>
+  <h1>Tuco Desk</h1>
+  <p id="msg">Iniciando…</p>
+</div>
+<script>
+  // o app chama showError() se o servidor não subir (ex.: Node.js não instalado)
+  window.showError = (text) => { const m = document.getElementById('msg'); m.textContent = text; m.className = 'err'; };
+  document.getElementById('close').addEventListener('click', () => window.__TAURI__ && window.__TAURI__.window.getCurrentWindow().hide());
+</script>
+</body>
+</html>

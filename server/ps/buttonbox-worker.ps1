@@ -10,6 +10,16 @@ $Count = 9
 # IDs USB comuns: Arduino oficial (2341), clones com CH340 (1A86), FTDI (0403), CP210x (10C4)
 $Vids = @('VID_2341', 'VID_1A86', 'VID_0403', 'VID_10C4')
 
+# se o servidor (pai) morrer sem avisar, este processo fecha sozinho e solta a porta da Arduino
+$ParentId = 0
+try { $ParentId = [int](Get-CimInstance Win32_Process -Filter "ProcessId=$PID").ParentProcessId } catch { }
+$script:lastCheck = [DateTime]::UtcNow
+function Assert-Parent {
+  if (-not $ParentId -or ([DateTime]::UtcNow - $script:lastCheck).TotalSeconds -lt 2) { return }
+  $script:lastCheck = [DateTime]::UtcNow
+  try { [void][System.Diagnostics.Process]::GetProcessById($ParentId) } catch { exit 0 }
+}
+
 function Out-Json($obj) { [Console]::Out.WriteLine(($obj | ConvertTo-Json -Compress)); [Console]::Out.Flush() }
 
 $script:lastStatus = ''
@@ -46,6 +56,7 @@ function Read-Box([string]$port) {
     Set-Status 'connected' $port ''
     $prev = ''; $bad = 0; $silent = 0
     while ($true) {
+      Assert-Parent
       $line = $null
       try { $line = $sp.ReadLine() } catch {
         $e = $_.Exception; while ($e.InnerException -and -not ($e -is [System.TimeoutException])) { $e = $e.InnerException }
@@ -72,6 +83,7 @@ function Read-Box([string]$port) {
 
 Out-Json @{ ready = $true }
 while ($true) {
+  Assert-Parent
   $found = Find-Arduino
   if (-not $found.port) {
     Set-Status 'searching' '' (($found.seen -join ', '))

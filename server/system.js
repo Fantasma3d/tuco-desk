@@ -7,6 +7,8 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
 const IS_WIN = process.platform === 'win32';
+const APP_EXE = process.env.TUCO_APP_EXE || '';   // rodando dentro do TucoDesk.exe
+const RUN_KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run';
 const run = (cmd, args) => new Promise((resolve) => {
   execFile(cmd, args, { windowsHide: true, timeout: 10000 }, (err, stdout) => resolve({ ok: !err, out: String(stdout || ''), err }));
 });
@@ -19,12 +21,22 @@ function startupLink() {
 class System {
   constructor({ mock, logFile }) { this.mock = mock; this.logFile = logFile; this.fake = { autostart: true, oldBox: { registered: true, running: true } }; }
 
-  getAutostart() { return this.mock ? this.fake.autostart : fs.existsSync(startupLink()); }
+  async getAutostart() {
+    if (this.mock) return this.fake.autostart;
+    if (APP_EXE) return (await run('reg.exe', ['query', RUN_KEY, '/v', 'TucoDesk'])).ok;
+    return fs.existsSync(startupLink());
+  }
 
-  // mesmo atalho que a bandeja cria (wscript + "Tuco Desk.vbs")
+  // TucoDesk.exe: chave Run do registro abrindo escondido; versão antiga: atalho da bandeja (wscript + "Tuco Desk.vbs")
   async setAutostart(on) {
     if (this.mock) { this.fake.autostart = !!on; return true; }
     const lnk = startupLink();
+    if (APP_EXE) {
+      try { fs.unlinkSync(lnk); } catch (_) { /* atalho antigo */ }
+      if (on) await run('reg.exe', ['add', RUN_KEY, '/v', 'TucoDesk', '/t', 'REG_SZ', '/d', `"${APP_EXE}" --hidden`, '/f']);
+      else await run('reg.exe', ['delete', RUN_KEY, '/v', 'TucoDesk', '/f']);
+      return true;
+    }
     if (!on) { try { fs.unlinkSync(lnk); } catch (_) { /* já não existia */ } return true; }
     const q = (s) => "'" + String(s).replace(/'/g, "''") + "'";
     const ps = `$s = New-Object -ComObject WScript.Shell; $l = $s.CreateShortcut(${q(lnk)}); ` +
@@ -37,7 +49,7 @@ class System {
   // o buttonbox.exe antigo se registra em HKCU\...\Run com o nome "ButtonBox"
   async oldBox() {
     if (this.mock) return Object.assign({}, this.fake.oldBox);
-    const reg = await run('reg.exe', ['query', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run', '/v', 'ButtonBox']);
+    const reg = await run('reg.exe', ['query', RUN_KEY, '/v', 'ButtonBox']);
     const task = await run('tasklist.exe', ['/FI', 'IMAGENAME eq buttonbox.exe', '/FO', 'CSV', '/NH']);
     const m = reg.out.match(/ButtonBox\s+REG_\w+\s+(.+)/i);
     return { registered: reg.ok && !!m, command: m ? m[1].trim() : '', running: /buttonbox\.exe/i.test(task.out) };
@@ -46,7 +58,7 @@ class System {
   // tira da inicialização e fecha; o .exe continua na pasta (abrir ele de novo o recoloca na inicialização)
   async disableOldBox() {
     if (this.mock) { this.fake.oldBox = { registered: false, running: false }; return this.oldBox(); }
-    await run('reg.exe', ['delete', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run', '/v', 'ButtonBox', '/f']);
+    await run('reg.exe', ['delete', RUN_KEY, '/v', 'ButtonBox', '/f']);
     await run('taskkill.exe', ['/F', '/IM', 'buttonbox.exe']);
     return this.oldBox();
   }
