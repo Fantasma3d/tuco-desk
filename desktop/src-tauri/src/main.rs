@@ -218,11 +218,19 @@ fn main() {
                 .build()?;
             {
                 let w = win.clone();
-                win.on_window_event(move |e| {
-                    if let WindowEvent::CloseRequested { api, .. } = e {
+                win.on_window_event(move |e| match e {
+                    WindowEvent::CloseRequested { api, .. } => {
                         api.prevent_close(); // fechar = esconder na bandeja
                         let _ = w.hide();
                     }
+                    // minimizar (Win+Seta para baixo, barra de tarefas) também vai para a bandeja
+                    WindowEvent::Resized(_) => {
+                        if w.is_minimized().unwrap_or(false) {
+                            let _ = w.hide();
+                            let _ = w.unminimize();
+                        }
+                    }
+                    _ => {}
                 });
             }
 

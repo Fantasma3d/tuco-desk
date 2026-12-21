@@ -24,7 +24,7 @@
   if (tauri && tauri.window) {
     const w = tauri.window.getCurrentWindow();
     $('winctl').hidden = false;
-    $('winMin').addEventListener('click', () => w.minimize());
+    $('winMin').addEventListener('click', () => w.hide()); // minimizar = esconder na bandeja (ícones ocultos)
     $('winClose').addEventListener('click', () => w.hide()); // continua rodando na bandeja
   }
   if (tauri && tauri.app) tauri.app.getVersion().then((v) => { $('appVersion').textContent = v; }).catch(() => {});
