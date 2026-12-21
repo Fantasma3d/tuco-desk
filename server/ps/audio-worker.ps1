@@ -149,6 +149,29 @@ namespace Tuco {
     }
     public static void SetMasterMute(bool m) { Mta(() => { Endpoint().SetMute(m, ref Ctx); return 0; }); }
 
+    // microfone: o padrao do Windows (console) e o de comunicacao (Discord costuma usar este); muda os dois
+    static IAudioEndpointVolume MicEndpoint(int role) {
+      IMMDeviceEnumerator en = (IMMDeviceEnumerator)(new MMDeviceEnumeratorCom());
+      IMMDevice dev;
+      if (en.GetDefaultAudioEndpoint(1, role, out dev) != 0 || dev == null) return null; // eCapture
+      object o; Guid iid = IID_EndpointVolume;
+      if (dev.Activate(ref iid, CLSCTX_ALL, IntPtr.Zero, out o) != 0) return null;
+      return (IAudioEndpointVolume)o;
+    }
+    // set: -1 so le, 0 liga, 1 muta. Devolve -1 sem microfone, 0 ligado, 1 mudo
+    public static int Mic(int set) {
+      return Mta(() => {
+        int r = -1;
+        foreach (int role in new int[] { 0, 2 }) {
+          IAudioEndpointVolume ep = MicEndpoint(role);
+          if (ep == null) continue;
+          if (set >= 0) ep.SetMute(set == 1, ref Ctx);
+          if (r < 0) { bool m; ep.GetMute(out m); r = m ? 1 : 0; }
+        }
+        return r;
+      });
+    }
+
     static Dictionary<uint, float> FakeMute = new Dictionary<uint, float>();
     class ProcInfo { public string name; public string title; public DateTime at; }
     static Dictionary<uint, ProcInfo> Procs = new Dictionary<uint, ProcInfo>();
@@ -281,6 +304,10 @@ while ($true) {
       'setMaster'  { [Tuco.Audio]::SetMaster([int]$c.value); $r = State }
       'muteMaster' { [Tuco.Audio]::SetMasterMute([bool]$c.value); $r = State }
       'setApp'     { [void][Tuco.Audio]::SetApp([uint32]$c.pid, [int]$c.value, -1); $r = State }
+      'mic'        {
+        $set = -1; if ($null -ne $c.value) { $set = [int][bool]$c.value }
+        $m = [Tuco.Audio]::Mic($set); $r = @{ present = ($m -ge 0); muted = ($m -eq 1) }
+      }
       'muteApp'    { [void][Tuco.Audio]::SetApp([uint32]$c.pid, -1, [int][bool]$c.value); $r = State }
       'media'      {
         if (-not $MediaKeys.ContainsKey([string]$c.key)) { throw "tecla desconhecida: $($c.key)" }

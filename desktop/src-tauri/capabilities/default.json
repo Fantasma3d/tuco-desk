@@ -1,0 +1,15 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Janela principal: a página do servidor local pode minimizar, esconder e arrastar a janela.",
+  "windows": ["main"],
+  "remote": {
+    "urls": ["http://localhost:8770/*"]
+  },
+  "permissions": [
+    "core:default",
+    "core:window:allow-minimize",
+    "core:window:allow-hide",
+    "core:window:allow-start-dragging"
+  ]
+}

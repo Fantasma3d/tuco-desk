@@ -11,3 +11,5 @@ android/local.properties
 *.p12
 keystore.properties
 .env
+desktop/src-tauri/target/
+desktop/src-tauri/gen/

@@ -102,6 +102,17 @@ function Set-Autostart([bool]$on) {
   } elseif (Test-Path $StartupLnk) { Remove-Item $StartupLnk -Force }
 }
 
+# ---------- janela do Tuco (pagina do servidor numa janela do Edge sem barra de endereco) ----------
+function Open-Window {
+  $url = "$Base/desk.html"
+  $edge = @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+  if ($edge) {
+    # perfil proprio: a janela abre separada, lembra o tamanho e nao mistura com o Edge do dia a dia
+    $prof = Join-Path $DataDir 'janela'
+    Start-Process -FilePath $edge -ArgumentList @("--app=$url", "--user-data-dir=`"$prof`"", '--window-size=1180,820', '--no-first-run', '--no-default-browser-check')
+  } else { Start-Process $url }
+}
+
 # ---------- icone e menu ----------
 $tray = New-Object System.Windows.Forms.NotifyIcon
 $tray.Icon = $IconOn
@@ -110,6 +121,7 @@ $tray.Visible = $true
 
 $menu = New-Object System.Windows.Forms.ContextMenuStrip
 $miStatus = $menu.Items.Add('Tuco Desk'); $miStatus.Enabled = $false
+$miOpen = $menu.Items.Add('Abrir o Tuco Desk'); $miOpen.Font = New-Object System.Drawing.Font($miOpen.Font, [System.Drawing.FontStyle]::Bold)
 $miCode = $menu.Items.Add('Código de pareamento: …')
 [void]$menu.Items.Add('-')
 $miPause = $menu.Items.Add('Pausar')
@@ -123,11 +135,11 @@ $tray.ContextMenuStrip = $menu
 function Refresh-Menu {
   $miAuto.Checked = Get-Autostart
   if ($script:paused) {
-    $miStatus.Text = 'Pausado'; $miPause.Text = 'Retomar'; $miCode.Visible = $false
+    $miStatus.Text = 'Pausado'; $miPause.Text = 'Retomar'; $miCode.Visible = $false; $miOpen.Enabled = $false
     $tray.Icon = $IconOff; $tray.Text = 'Tuco Desk (pausado)'; return
   }
   $st = Get-Status
-  $miPause.Text = 'Pausar'; $miCode.Visible = $true
+  $miPause.Text = 'Pausar'; $miCode.Visible = $true; $miOpen.Enabled = $true
   if ($st) {
     $n = [int]$st.clients
     $miStatus.Text = if ($n -gt 0) { "Rodando · $n celular(es) conectado(s)" } else { 'Rodando · nenhum celular conectado' }
@@ -153,14 +165,15 @@ $miForget.add_Click({
   $r = [System.Windows.Forms.MessageBox]::Show('Apagar o pareamento de todos os celulares? Eles vão pedir o código de novo.', 'Tuco Desk', 'YesNo')
   if ($r -eq 'Yes') { try { Invoke-RestMethod -Method Post -Uri "$Base/api/local/forget" -ContentType 'application/json' -Body '{}' -TimeoutSec 2 | Out-Null } catch {} }
 })
+$miOpen.add_Click({ Open-Window })
 $miLog.add_Click({ if (Test-Path $LogFile) { Start-Process notepad.exe $LogFile } })
 $miQuit.add_Click({
   Stop-Server
   $tray.Visible = $false
   [System.Windows.Forms.Application]::Exit()
 })
-# clique duplo no icone mostra o codigo
-$tray.add_DoubleClick({ $miCode.PerformClick() })
+# clique duplo no icone abre a janela
+$tray.add_DoubleClick({ Open-Window })
 
 # vigia: se o servidor cair sem ninguem pedir, sobe de novo
 $timer = New-Object System.Windows.Forms.Timer

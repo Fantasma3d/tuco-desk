@@ -27,6 +27,8 @@ class MockAudio extends EventEmitter {
       case 'setApp': if (app(a.pid)) app(a.pid).volume = a.value; break;
       case 'muteApp': if (app(a.pid)) app(a.pid).muted = a.value; break;
       case 'media': this.emit('mediaKey', a.key); return { ok: true, result: { ok: true } };
+      case 'key': (this.keyLog = this.keyLog || []).push([a.vk, a.down]); return { ok: true };
+      case 'mic': if (a.value !== undefined) this.mic = !!a.value; return { ok: true, result: { present: true, muted: !!this.mic } };
       default: return { ok: false, error: 'comando desconhecido' };
     }
     return { ok: true, result: JSON.parse(JSON.stringify(this.s)) };
