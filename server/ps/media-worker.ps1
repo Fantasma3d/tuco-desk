@@ -44,6 +44,8 @@ function Get-Cover($thumb) {
     } catch { $bytes = $null; $script:coverErr += ' | B: ' + $_.Exception.Message }
   }
   if (-not $bytes -or $bytes.Length -eq 0) { return $null }
+  $md5 = [System.Security.Cryptography.MD5]::Create()
+  $script:coverHash = [Convert]::ToBase64String($md5.ComputeHash($bytes))
   try {
     $img = [System.Drawing.Image]::FromStream((New-Object System.IO.MemoryStream (,$bytes)))
     $side = [math]::Min($img.Width, $img.Height)
@@ -53,7 +55,12 @@ function Get-Cover($thumb) {
     $ms = New-Object System.IO.MemoryStream; $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Jpeg)
     $g.Dispose(); $bmp.Dispose(); $img.Dispose()
     return [Convert]::ToBase64String($ms.ToArray())
-  } catch { $script:coverErr = 'img: ' + $_.Exception.Message; return $null }
+  } catch {
+    # formato que o System.Drawing nao abre (ex.: WebP): manda o arquivo original, o celular decodifica sozinho
+    $script:coverErr = 'img: ' + $_.Exception.Message
+    if ($bytes.Length -le 400KB) { return [Convert]::ToBase64String($bytes) }
+    return $null
+  }
 }
 
 # comandos do servidor (ex.: pular para um momento da musica) chegam pelo stdin, lidos sem travar o loop
@@ -71,7 +78,8 @@ function Now-Pos($tl, $playing) {
   return $pos
 }
 
-$lastKey = ''; $lastCover = $null; $coverKey = ''; $coverSent = ''; $tries = @{}; $tick = 0
+$lastKey = ''; $lastCover = $null; $coverKey = ''; $coverSent = ''; $tries = @{}; $nextTry = @{}; $tick = 0
+$lastHash = ''; $lastAlbum = $null
 $lastPos = 0.0; $lastEmitAt = [DateTimeOffset]::Now; $lastPlaying = $false
 while ($true) {
   try {
@@ -99,12 +107,18 @@ while ($true) {
       $p = Await ($s.TryGetMediaPropertiesAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties])
       $pb = $s.GetPlaybackInfo(); $tl = $s.GetTimelineProperties()
       $songKey = $s.SourceAppUserModelId + '|' + $p.Title + '|' + $p.Artist
-      if ($songKey -ne $coverKey -and $tries[$songKey] -lt 5) {
-        $tries[$songKey] = 1 + [int]$tries[$songKey]
-        $c = $null; try { $c = Get-Cover $p.Thumbnail } catch { $c = $null }
-        if ($c) { $lastCover = $c; $coverKey = $songKey }
+      # a capa as vezes chega depois do titulo (ou nem vem no comeco): tenta rapido por ~2 s e depois a cada 2 s, por ~40 s
+      $now = [DateTime]::UtcNow
+      if ($songKey -ne $coverKey -and $tries[$songKey] -lt 25 -and (-not $nextTry[$songKey] -or $now -ge $nextTry[$songKey])) {
+        $n = 1 + [int]$tries[$songKey]; $tries[$songKey] = $n
+        $nextTry[$songKey] = $now.AddMilliseconds($(if ($n -lt 6) { 300 } else { 2000 }))
+        $c = $null; $script:coverHash = ''; try { $c = Get-Cover $p.Thumbnail } catch { $c = $null }
+        # mesma imagem da musica anterior, mas de outro album = o app ainda nao trocou a capa; espera mais um pouco
+        $stale = $c -and $lastHash -and $script:coverHash -eq $lastHash -and [string]$p.AlbumTitle -ne $lastAlbum -and $n -lt 10
+        if ($c -and -not $stale) { $lastCover = $c; $coverKey = $songKey; $lastHash = $script:coverHash; $lastAlbum = [string]$p.AlbumTitle }
+        elseif ($stale) { $script:coverErr = 'capa ainda da musica anterior' }
       }
-      if ($tries.Count -gt 200) { $tries = @{} }
+      if ($tries.Count -gt 200) { $tries = @{}; $nextTry = @{} }
       if ($coverKey -eq $songKey) { $curCover = $lastCover; $curCoverId = $songKey } else { $curCover = ''; $curCoverId = 'none|' + $songKey }
       $status = [string]$pb.PlaybackStatus
       $playing = ($status -eq 'Playing')

@@ -83,6 +83,7 @@ const media = MOCK ? new MockMedia() : new RpcWorker('media-worker.ps1');
 media.on('message', (m) => {
   if ('id' in m) return;                     // resposta de comando (seek), não é estado
   if (m.error) { console.warn('[media]', m.error); return; }
+  if (m.coverErr) console.warn('[media] capa:', m.coverErr, '-', m.app, '-', m.title);
   m.recv = Date.now();
   const prev = state.media || {};
   const next = Object.assign({}, m);
