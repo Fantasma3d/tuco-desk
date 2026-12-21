@@ -6,7 +6,7 @@ process.env.TUCO_MOCK = '1';
 process.env.TUCO_PORT = '18770';
 process.env.TUCO_DISCOVERY = '0';
 process.env.LOCALAPPDATA = require('fs').mkdtempSync(require('path').join(require('os').tmpdir(), 'tuco-'));
-const { server, handleCmd, pairing } = require('../server/index');
+const { server, handleCmd, localCmd, pairing, box } = require('../server/index');
 const { lanInterfaces, isPrivateV4 } = require('../server/net');
 
 function req(method, path, { host = 'localhost:18770', body, type } = {}) {
@@ -69,6 +69,27 @@ test('equalizador: presets, pré-ganho e arquivo do Equalizer APO', async () => 
   assert.strictEqual(fs.readFileSync(path.join(dir, 'config.txt'), 'utf8').match(/Include/g).length, 1, 'não repete o Include');
 });
 
+test('janela do PC: status, pareamento, button box e microfone', async () => {
+  const st = (await localCmd({ op: 'status' })).result;
+  assert.strictEqual(st.code, pairing.code);
+  assert.ok(Array.isArray(st.devices) && st.devices.length >= 1 && st.devices[0].id.length === 12);
+  assert.strictEqual(st.bbox.config.inputs.length, 9);
+  assert.strictEqual((await localCmd({ op: 'newCode' })).ok, true); assert.match(pairing.code, /^\d{4}$/);
+  const n = pairing.devices.length;
+  assert.strictEqual((await localCmd({ op: 'forgetOne', id: st.devices[0].id })).ok, true);
+  assert.strictEqual(pairing.devices.length, n - 1);
+  assert.strictEqual((await localCmd({ op: 'forgetOne', id: 'nada' })).ok, false);
+  assert.strictEqual((await localCmd({ op: 'mic', value: true })).result.muted, true);
+  assert.strictEqual((await localCmd({ op: 'mic', value: 'toggle' })).result.muted, false);
+  await new Promise((r) => setTimeout(r, 400)); // a Arduino simulada "conecta"
+  assert.strictEqual(box.status.status, 'connected');
+  assert.strictEqual((await localCmd({ op: 'bboxSim', bits: '000000001' })).ok, true);
+  assert.strictEqual(box.bits, '000000001');
+  assert.strictEqual((await localCmd({ op: 'bboxSim', bits: 'x' })).ok, false);
+  assert.strictEqual((await localCmd({ op: 'restart' })).ok, false, 'sem bandeja não reinicia');
+  assert.strictEqual((await localCmd({ op: 'oldBoxOff' })).result.registered, false);
+});
+
 test('HTTP: painel, API e bloqueios', async () => {
   await new Promise((r) => (server.listening ? r() : server.once('listening', r)));
   assert.strictEqual((await req('GET', '/')).code, 200);
@@ -83,6 +104,9 @@ test('HTTP: painel, API e bloqueios', async () => {
   assert.strictEqual(JSON.parse(ok.body).result.master, 10);
   const st = JSON.parse((await req('GET', '/api/state')).body);
   assert.strictEqual(st.server.mock, true);
+  assert.strictEqual((await req('POST', '/api/local/cmd', { body: '{"op":"status"}', type: 'text/plain' })).code, 415);
+  assert.strictEqual(JSON.parse((await req('POST', '/api/local/cmd', { body: '{"op":"status"}', type: 'application/json' })).body).ok, true);
+  assert.strictEqual((await req('GET', '/desk.html')).code, 200);
   server.close();
   setImmediate(() => process.exit(0));
 });

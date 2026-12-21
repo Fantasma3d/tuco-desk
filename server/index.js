@@ -6,7 +6,9 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { RpcWorker, PsWorker } = require('./workers');
-const { Discovery, Pairing, isPrivateV4, isLoopback, plainIp } = require('./net');
+const { Discovery, Pairing, isPrivateV4, isLoopback, plainIp, lanInterfaces } = require('./net');
+const { ButtonBox, MockBoxWorker } = require('./buttonbox');
+const { System } = require('./system');
 const crypto = require('crypto');
 const { MockAudio, MockMedia } = require('./mock');
 const { GpuMonitor, MockGpu } = require('./gpu');
@@ -26,12 +28,18 @@ const PUBLIC = path.join(__dirname, '..', 'public');
 const DATA_DIR = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), '.local', 'share'), 'TucoDesk');
 
 // ---------- estado compartilhado com o celular ----------
-const state = { audio: null, media: null, phone: null, gpu: null, todos: [], eq: null, server: { mock: MOCK, startedAt: Date.now() } };
+const state = { audio: null, media: null, phone: null, gpu: null, todos: [], eq: null, mic: null, server: { mock: MOCK, startedAt: Date.now() } };
 const clients = new Set();
 
 function broadcast(event, data) {
   const msg = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
   for (const res of clients) res.write(msg);
+}
+// janela do Tuco no PC (só localhost): eventos próprios, não conta como celular conectado
+const localClients = new Set();
+function broadcastLocal(event, data) {
+  const msg = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+  for (const res of localClients) res.write(msg);
 }
 function setState(key, value) { state[key] = value; broadcast(key, key === 'media' ? mediaNow() : value); }
 // posição da música corrigida para "agora" (o estado guardado pode ter alguns segundos)
@@ -89,6 +97,35 @@ const gpu = MOCK ? new MockGpu() : new GpuMonitor();
 gpu.on('sample', (g) => { state.gpu = g; if (clients.size) broadcast('gpu', g); });
 gpu.start();
 
+// ---------- microfone (padrão do Windows) ----------
+async function micCall(value) {
+  if (value === 'toggle') {
+    const cur = await audio.call('mic');
+    if (!cur.ok) return cur;
+    value = !cur.result.muted;
+  }
+  const r = await audio.call('mic', value === undefined ? {} : { value: !!value });
+  if (r.ok && JSON.stringify(r.result) !== JSON.stringify(state.mic)) { setState('mic', r.result); broadcastLocal('mic', r.result); }
+  return r;
+}
+audio.on('message', (m) => { if (m.ready) micCall(); });
+
+// ---------- button box (Arduino na serial) ----------
+const boxWorker = MOCK ? new MockBoxWorker() : new PsWorker('buttonbox-worker.ps1');
+boxWorker.on('exit', (code, err) => { if (err) console.warn('[buttonbox] leitor saiu', code, err.slice(-300)); });
+const box = new ButtonBox({
+  dataDir: DATA_DIR, worker: boxWorker,
+  io: {
+    key: (vk, down) => keys.call('key', { vk, down }).then((r) => { if (!r.ok) console.warn('[buttonbox] tecla', vk, r.error); }),
+    media: (key) => keys.call('media', { key }),
+    mic: (v) => micCall(v),
+  },
+});
+box.on('change', (s) => broadcastLocal('bbox', s));
+box.on('inputs', (bits) => broadcastLocal('bboxIn', bits));
+box.start();
+const system = new System({ mock: MOCK, logFile: process.env.TUCO_LOG });
+
 // ---------- equalizador (Equalizer APO) ----------
 const eq = new Equalizer({ dataDir: DATA_DIR, mock: MOCK });
 eq.on('change', () => setState('eq', eq.state()));
@@ -132,7 +169,7 @@ const pairing = new Pairing({ dataDir: DATA_DIR });
 const discovery = new Discovery({ port: PORT, id: SERVER_ID, name: os.hostname() });
 if (process.env.TUCO_DISCOVERY !== '0') discovery.start();
 state.phone = { connected: 0 };
-function updatePhone() { setState('phone', { connected: clients.size }); }
+function updatePhone() { setState('phone', { connected: clients.size }); broadcastLocal('local', localStatus()); }
 
 // ---------- comandos vindos do celular ----------
 const MEDIA_KEYS = new Set(['playpause', 'next', 'prev', 'stop']);
@@ -159,6 +196,44 @@ async function handleCmd(c) {
   }
 }
 function bad() { return { ok: false, error: 'comando inválido' }; }
+
+// ---------- janela do PC (só localhost) ----------
+const devId = (d) => d.hash.slice(0, 12);
+function localStatus() {
+  return {
+    ok: true, code: pairing.code, clients: clients.size, paired: pairing.devices.length, port: PORT, mock: MOCK,
+    devices: pairing.devices.map((d) => ({ id: devId(d), name: d.name, at: d.at })),
+    ips: lanInterfaces().map((i) => ({ name: i.name, address: i.address })),
+    canRestart: !!process.env.TUCO_LOG, startedAt: state.server.startedAt,
+  };
+}
+async function localCmd(c) {
+  switch (c && c.op) {
+    case 'status': return { ok: true, result: Object.assign(localStatus(), { autostart: system.getAutostart(), oldBox: await system.oldBox(), mic: state.mic, bbox: box.state() }) };
+    case 'newCode': pairing.newCode(); broadcastLocal('local', localStatus()); return { ok: true };
+    case 'forget': pairing.devices = []; pairing.save(); for (const r of clients) r.end(); broadcastLocal('local', localStatus()); return { ok: true };
+    case 'forgetOne': {
+      const before = pairing.devices.length;
+      pairing.devices = pairing.devices.filter((d) => devId(d) !== String(c.id || ''));
+      if (pairing.devices.length === before) return bad();
+      pairing.save(); broadcastLocal('local', localStatus()); return { ok: true };
+    }
+    case 'autostart': return { ok: await system.setAutostart(!!c.value), result: system.getAutostart() };
+    case 'openLog': return { ok: system.openLog() };
+    case 'restart':
+      if (!process.env.TUCO_LOG) return { ok: false, error: 'só funciona com o Tuco aberto pela bandeja' };
+      setTimeout(shutdown, 150); return { ok: true }; // a bandeja percebe e sobe o servidor de novo
+    case 'mic': return micCall(c.value === 'toggle' ? 'toggle' : c.value === undefined ? undefined : !!c.value);
+    case 'bboxConfig': return { ok: true, result: box.setConfig(c.config || {}) };
+    case 'bboxReset': return { ok: true, result: box.reset() };
+    case 'oldBoxOff': return { ok: true, result: await system.disableOldBox() };
+    case 'oldBox': return { ok: true, result: await system.oldBox() };
+    case 'bboxSim': // só no modo simulado: finge que a Arduino mandou esse estado
+      if (!MOCK || !/^[01]{9}$/.test(String(c.bits))) return bad();
+      boxWorker.simulate(String(c.bits)); return { ok: true };
+    default: return bad();
+  }
+}
 
 // ---------- HTTP ----------
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -238,7 +313,23 @@ const server = http.createServer(async (req, res) => {
         sendJson(res, 200, { ok: true }); setTimeout(shutdown, 50); return;
       }
       if (req.method === 'POST' && p === '/api/local/forget' && /^application\/json/.test(req.headers['content-type'] || '')) {
-        pairing.devices = []; pairing.save(); for (const c of clients) c.end(); return sendJson(res, 200, { ok: true });
+        return sendJson(res, 200, await localCmd({ op: 'forget' }));
+      }
+      if (req.method === 'GET' && p === '/api/local/events') {
+        res.writeHead(200, Object.assign({ 'Content-Type': 'text/event-stream', Connection: 'keep-alive' }, SECURITY));
+        res.write('retry: 1500\n\n');
+        res.write(`event: local\ndata: ${JSON.stringify(localStatus())}\n\n`);
+        res.write(`event: bbox\ndata: ${JSON.stringify(box.state())}\n\n`);
+        if (state.mic) res.write(`event: mic\ndata: ${JSON.stringify(state.mic)}\n\n`);
+        localClients.add(res);
+        req.on('close', () => localClients.delete(res));
+        return;
+      }
+      if (req.method === 'POST' && p === '/api/local/cmd') {
+        if (!/^application\/json/.test(req.headers['content-type'] || '')) return sendJson(res, 415, bad());
+        let body; try { body = JSON.parse(await readBody(req, 32 * 1024)); } catch (_) { return sendJson(res, 400, bad()); }
+        const r = await localCmd(body);
+        return sendJson(res, r.ok ? 200 : 400, r);
       }
       return sendJson(res, 404, bad());
     }
@@ -270,7 +361,9 @@ const server = http.createServer(async (req, res) => {
 });
 
 // mantém as conexões SSE vivas
-setInterval(() => { for (const r of clients) r.write(': ping\n\n'); }, 15000).unref();
+setInterval(() => { for (const r of clients) r.write(': ping\n\n'); for (const r of localClients) r.write(': ping\n\n'); }, 15000).unref();
+// com a janela do PC aberta, acompanha o microfone (pode ser mudado pelo próprio Windows ou pelo Discord)
+setInterval(() => { if (localClients.size) micCall(); }, 2000).unref();
 
 // escuta em todas as interfaces; quem não é do próprio PC ou da rede local é recusado acima
 server.listen(PORT, '0.0.0.0', () => {
@@ -287,10 +380,10 @@ server.on('error', (e) => {
 });
 
 async function shutdown() {
-  audio.stop(); if (keys !== audio) keys.stop(); media.stop(); gpu.stop(); discovery.stop();
+  box.stop(); audio.stop(); if (keys !== audio) keys.stop(); media.stop(); gpu.stop(); discovery.stop();
   process.exit(0);
 }
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
 
-module.exports = { server, handleCmd, state, pairing };
+module.exports = { server, handleCmd, localCmd, state, pairing, box };

@@ -27,6 +27,8 @@ Master and per-app volume, media controls with album art, a system-wide equalize
 | 🎛️ **Equalizer** | 6 bands (60 Hz to 10 kHz) with presets, applied to the whole PC through [Equalizer APO](https://sourceforge.net/projects/equalizerapo/). |
 | 📊 **GPU monitor** | Usage, power draw in watts, temperature and VRAM for NVIDIA cards, with live sparklines. |
 | ✅ **To-do list** | A simple task list, stored on the PC. |
+| 🖥️ **PC window** | A settings window on the PC (double-click the tray icon): connection status, pairing code, paired phones, start with Windows. |
+| 🕹️ **Button box** | Reads an Arduino button box over USB serial and maps each button or switch to a key (with Ctrl/Shift/Alt), a media key, or the microphone (toggle, push to talk, mute while on). |
 | ⚙️ **Settings** | Themes (Glass, AMOLED, Graphite), accent color, continuous G2 corners like iOS, blurred album art backdrop, and performance options (blur, animations, battery saver). |
 | 🔌 **Just the cable** | The phone talks to the PC over the **USB tethering** network. No Wi-Fi, no USB debugging, no ADB. |
 | 🌑 **Built to stay on** | Dark glass look, screen always on, automatic brightness from the light sensor, and care for AMOLED burn-in. |
@@ -48,9 +50,15 @@ It adds itself to Windows startup. You can turn that off from the tray menu.
 
 1. Download **`TucoDesk-*.apk`** from the [latest release](https://github.com/Fantasma3d/tuco-desk/releases/latest) and install it (Android will ask you to allow installs from unknown sources).
 2. Plug the phone into the PC and turn on **Settings › Connections › Mobile Hotspot and Tethering › USB tethering** (the exact name varies by brand).
-3. Open Tuco Desk. It finds the PC by itself and asks for a **4-digit code**: double-click the tray icon to see it.
+3. Open Tuco Desk. It finds the PC by itself and asks for a **4-digit code**: double-click the tray icon to open the PC window, where the code is shown.
 
 That's it. The pairing is saved, so next time the panel opens straight away.
+
+## Button box
+
+If you have an Arduino button box (Nano firmware that prints a line like `0,1,0,0,0,0,0,0,0` with 9 inputs over serial at 9600 baud), Tuco Desk finds it on its own (official Arduino, CH340, FTDI or CP210x USB chips) and reconnects when the cable comes back. Open the PC window, go to **Button box**, and pick what each input does. Pressing a button lights up its row, and changes are saved immediately to `%LOCALAPPDATA%\TucoDesk\buttonbox.json`.
+
+Keys are sent by scan code, which is how games like Euro Truck Simulator 2 read the keyboard. Only one program can open the serial port, so close the Arduino IDE serial monitor (or any older reader) while Tuco Desk is using the box.
 
 ## Equalizer
 
