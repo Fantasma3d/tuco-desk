@@ -7,6 +7,7 @@ function Emit($o) { [Console]::Out.WriteLine(($o | ConvertTo-Json -Compress -Dep
 try {
   Add-Type -AssemblyName System.Runtime.WindowsRuntime
   Add-Type -AssemblyName System.Drawing
+  try { Add-Type -AssemblyName PresentationCore } catch { }
   $asTaskGeneric = [System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {
     $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1'
   } | Select-Object -First 1
@@ -26,6 +27,7 @@ function Get-Cover($thumb) {
   if (-not $thumb) { $script:coverErr = 'sem thumbnail'; return $null }
   $st = Await ($thumb.OpenReadAsync()) ([Windows.Storage.Streams.IRandomAccessStreamWithContentType])
   if (-not $st -or $st.Size -eq 0) { $script:coverErr = 'stream vazio'; return $null }
+  $script:coverType = [string]$st.ContentType; $script:coverSize = [long]$st.Size
   $bytes = $null
   # 1a tentativa: converter para Stream do .NET; 2a: DataReader (o PowerShell recusa em alguns PCs)
   try {
@@ -56,8 +58,23 @@ function Get-Cover($thumb) {
     $g.Dispose(); $bmp.Dispose(); $img.Dispose()
     return [Convert]::ToBase64String($ms.ToArray())
   } catch {
-    # formato que o System.Drawing nao abre (ex.: WebP): manda o arquivo original, o celular decodifica sozinho
     $script:coverErr = 'img: ' + $_.Exception.Message
+    # 2a tentativa: decodificador do WPF (abre JPEG CMYK e outros que o GDI+ recusa)
+    try {
+      $dec = [System.Windows.Media.Imaging.BitmapDecoder]::Create((New-Object System.IO.MemoryStream (,$bytes)), 'PreservePixelFormat', 'OnLoad')
+      $f = $dec.Frames[0]
+      $side = [math]::Min($f.PixelWidth, $f.PixelHeight)
+      $crop = New-Object System.Windows.Media.Imaging.CroppedBitmap $f, (New-Object System.Windows.Int32Rect ([int](($f.PixelWidth - $side) / 2)), ([int](($f.PixelHeight - $side) / 2)), $side, $side)
+      $k = 300.0 / $side
+      $sc = New-Object System.Windows.Media.Imaging.TransformedBitmap $crop, (New-Object System.Windows.Media.ScaleTransform $k, $k)
+      $rgb = New-Object System.Windows.Media.Imaging.FormatConvertedBitmap $sc, ([System.Windows.Media.PixelFormats]::Bgr24), $null, 0
+      $enc = New-Object System.Windows.Media.Imaging.JpegBitmapEncoder; $enc.QualityLevel = 88
+      $enc.Frames.Add([System.Windows.Media.Imaging.BitmapFrame]::Create($rgb))
+      $ms = New-Object System.IO.MemoryStream; $enc.Save($ms)
+      $script:coverErr = ''
+      return [Convert]::ToBase64String($ms.ToArray())
+    } catch { $script:coverErr += ' | wpf: ' + $_.Exception.Message }
+    # formato que nenhum dos dois abre (ex.: WebP): manda o arquivo original, o celular decodifica sozinho
     if ($bytes.Length -le 400KB) { return [Convert]::ToBase64String($bytes) }
     return $null
   }
@@ -91,7 +108,22 @@ while ($true) {
       try {
         $c = $line | ConvertFrom-Json
         $cur = $mgr.GetCurrentSession()
-        if ($c.op -eq 'seek' -and $cur) {
+        if ($c.op -eq 'probeCover') {
+          # diagnostico: tenta ler a capa da musica atual agora e conta o que aconteceu
+          if (-not $cur) { Emit @{ id = $c.id; ok = $true; probe = @{ sessao = 'nenhuma' } } }
+          else {
+            $pp = Await ($cur.TryGetMediaPropertiesAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties])
+            $sk = $cur.SourceAppUserModelId + '|' + $pp.Title + '|' + $pp.Artist
+            $script:coverType = ''; $script:coverSize = 0; $script:coverHash = ''
+            $t0 = [DateTime]::UtcNow; $got = $null; try { $got = Get-Cover $pp.Thumbnail } catch { $script:coverErr = 'excecao: ' + $_.Exception.Message }
+            Emit @{ id = $c.id; ok = $true; probe = @{
+              app = [string]$cur.SourceAppUserModelId; title = [string]$pp.Title; artist = [string]$pp.Artist; album = [string]$pp.AlbumTitle
+              temThumbnail = [bool]$pp.Thumbnail; tipo = $script:coverType; bytes = $script:coverSize
+              capaOk = [bool]$got; capaBase64 = $(if ($got) { $got.Length } else { 0 }); erro = $script:coverErr
+              ms = [int]([DateTime]::UtcNow - $t0).TotalMilliseconds
+              tentativas = [int]$tries[$sk]; capaEnviadaDestaMusica = ($coverKey -eq $sk); hash = $script:coverHash; hashAnterior = $lastHash } }
+          }
+        } elseif ($c.op -eq 'seek' -and $cur) {
           $ticks = [long]([double]$c.value * 10000000)
           $ok = Await ($cur.TryChangePlaybackPositionAsync($ticks)) ([bool])
           Emit @{ id = $c.id; ok = [bool]$ok; seek = $true }

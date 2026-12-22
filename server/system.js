@@ -63,6 +63,21 @@ class System {
     return this.oldBox();
   }
 
+  // salva o relatório em Downloads\TucoDesk (se existir) ou em Downloads, e mostra no Explorer
+  saveReport(text) {
+    const home = require('os').homedir();
+    const dirs = [path.join(home, 'Downloads', 'TucoDesk'), path.join(home, 'Downloads'), path.join(home, 'Desktop'), require('os').tmpdir()];
+    const stamp = new Date().toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-');
+    for (const d of dirs) {
+      if (!fs.existsSync(d)) continue;
+      const file = path.join(d, `tuco-diagnostico-${stamp}.txt`);
+      try { fs.writeFileSync(file, '\ufeff' + text.replace(/\n/g, '\r\n')); } catch (_) { continue; }
+      if (IS_WIN && !this.mock) spawn('explorer.exe', ['/select,' + file], { detached: true, stdio: 'ignore' }).unref();
+      return file;
+    }
+    return null;
+  }
+
   openLog() {
     if (this.mock || !this.logFile || !fs.existsSync(this.logFile)) return false;
     spawn('notepad.exe', [this.logFile], { detached: true, stdio: 'ignore', windowsHide: false }).unref();

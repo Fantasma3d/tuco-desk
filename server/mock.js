@@ -36,7 +36,7 @@ class MockAudio extends EventEmitter {
 }
 
 class MockMedia extends EventEmitter {
-  async call(op, a) { if (op === 'seek') { this.pos = a.value; this.emitNow(false); return { ok: true }; } return { ok: false }; }
+  async call(op, a) { if (op === 'probeCover') return { ok: true, probe: { mock: true } }; if (op === 'seek') { this.pos = a.value; this.emitNow(false); return { ok: true }; } return { ok: false }; }
   start() {
     const songs = [
       { title: 'Música de Exemplo', artist: 'Artista Teste', album: 'Álbum', dur: 214 },

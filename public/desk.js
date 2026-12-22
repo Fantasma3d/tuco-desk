@@ -231,6 +231,27 @@
   }
   $('oldBoxOff').addEventListener('click', async () => { const r = await cmd('oldBoxOff'); if (r.ok) checkOldBox(r.result); });
 
+  // ---------- diagnóstico ----------
+  let appVersion = '';
+  if (tauri && tauri.app) tauri.app.getVersion().then((v) => { appVersion = v; }).catch(() => {});
+  async function runDebug(op) {
+    $('debugInfo').textContent = 'Gerando… (testa a capa da música atual, leva alguns segundos)';
+    const r = await cmd(op || 'debug', { appVersion });
+    if (!r.ok) { $('debugInfo').textContent = 'Não deu: ' + (r.error || 'erro'); return; }
+    $('debugText').value = r.result.text;
+    $('debugInfo').textContent = r.result.file ? 'Salvo em ' + r.result.file : 'Copie e cole no chat, ou salve como arquivo.';
+  }
+  $('debugBtn').addEventListener('click', () => { $('debugModal').hidden = false; $('debugText').value = ''; runDebug(); });
+  $('debugAgain').addEventListener('click', () => runDebug());
+  $('debugSave').addEventListener('click', () => runDebug('debugSave'));
+  $('debugClose').addEventListener('click', () => { $('debugModal').hidden = true; });
+  $('debugCopy').addEventListener('click', async () => {
+    const t = $('debugText');
+    try { await navigator.clipboard.writeText(t.value); } catch (_) { t.select(); document.execCommand('copy'); }
+    $('debugInfo').textContent = 'Copiado. Cole no chat do Tuco Desk.';
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('debugModal').hidden = true; });
+
   // ---------- tempo real ----------
   async function load() {
     const r = await cmd('status');
