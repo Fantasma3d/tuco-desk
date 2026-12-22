@@ -158,3 +158,13 @@ input:focus-visible + .sw { outline: 2px solid var(--blue); outline-offset: 2px;
 .mic-row.live small, .mic-row.muted small { color: var(--text2); }
 .mic-row.muted { color: var(--red); background: rgba(255, 69, 58, .1); }
 .inp-edit input[type=text] { max-width: 320px; }
+
+/* relatório de diagnóstico */
+.modal { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(5, 6, 14, .55); backdrop-filter: blur(6px); animation: in .2s var(--ease); }
+.sheet { width: min(860px, calc(100vw - 60px)); height: min(640px, calc(100vh - 60px)); border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 10px; }
+.sheet h2 { margin: 0; font-size: 20px; font-weight: 600; }
+.sub.small { margin: 0; font-size: 13.5px; }
+.sheet textarea { flex: 1; resize: none; border-radius: 12px; background: rgba(0, 0, 0, .35); border: 1px solid rgba(255, 255, 255, .08); color: #dfe3ff;
+  font: 12.5px/1.45 Consolas, "Cascadia Mono", monospace; padding: 12px; outline: none; user-select: text; }
+.sheet-btns { display: flex; gap: 8px; }
+.sheet-btns .spacer { flex: 1; }

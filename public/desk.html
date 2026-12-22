@@ -120,6 +120,12 @@
         <button class="row act" id="restart">Reiniciar servidor</button>
         <button class="row act" id="openLog">Abrir log</button>
       </div>
+      <div class="label">Diagnóstico</div>
+      <div class="group">
+        <button class="row act" id="debugBtn">Gerar relatório de diagnóstico</button>
+      </div>
+      <p class="foot"><i></i>Junta o que o Tuco está vendo agora (música e capa, celular, button box, microfone, log) num texto para mandar no chat quando algo der errado.</p>
+
       <div class="label">Sobre</div>
       <div class="group">
         <div class="row"><span>Tuco Desk</span><em id="appVersion">–</em></div>
@@ -128,6 +134,20 @@
     </div>
   </section>
 </main>
+<div class="modal" id="debugModal" hidden>
+  <div class="sheet glass">
+    <h2>Relatório de diagnóstico</h2>
+    <p class="sub small" id="debugInfo">Gerando…</p>
+    <textarea id="debugText" readonly spellcheck="false"></textarea>
+    <div class="sheet-btns">
+      <button class="pill-btn" id="debugCopy">Copiar</button>
+      <button class="pill-btn" id="debugSave">Salvar arquivo</button>
+      <button class="pill-btn" id="debugAgain">Gerar de novo</button>
+      <span class="spacer"></span>
+      <button class="pill-btn" id="debugClose">Fechar</button>
+    </div>
+  </div>
+</div>
 <script src="/desk.js"></script>
 </body>
 </html>

@@ -14,11 +14,26 @@ const { MockAudio, MockMedia } = require('./mock');
 const { GpuMonitor, MockGpu } = require('./gpu');
 const { Equalizer } = require('./eq');
 
-// rodando pela bandeja (sem janela): manda o que seria impresso para um arquivo de log
-if (process.env.TUCO_LOG) {
-  const out = fs.createWriteStream(process.env.TUCO_LOG, { flags: 'a' });
-  const w = (lvl) => (...a) => out.write(`[${new Date().toLocaleTimeString()}] ${lvl}${a.map((x) => (typeof x === 'string' ? x : require('util').inspect(x))).join(' ')}\n`);
-  console.log = w(''); console.warn = w('aviso: '); console.error = w('erro: ');
+// as últimas linhas do log ficam na memória (vão no relatório de diagnóstico); rodando pela bandeja/app,
+// também vão para o arquivo do TUCO_LOG
+const LOG_RING = [];
+const logState = { file: process.env.TUCO_LOG || '', fileError: '' };
+{
+  const util = require('util');
+  let out = null;
+  if (logState.file) {
+    try {
+      out = fs.createWriteStream(logState.file, { flags: 'a' });
+      out.on('error', (e) => { logState.fileError = e.message; out = null; });
+    } catch (e) { logState.fileError = e.message; }
+  }
+  const orig = { log: console.log, warn: console.warn, error: console.error };
+  const w = (lvl, k) => (...a) => {
+    const line = `[${new Date().toLocaleTimeString('pt-BR')}] ${lvl}${a.map((x) => (typeof x === 'string' ? x : util.inspect(x))).join(' ')}`;
+    LOG_RING.push(line); if (LOG_RING.length > 400) LOG_RING.splice(0, LOG_RING.length - 400);
+    if (out) out.write(line + '\n'); else if (!logState.file) orig[k](...a);
+  };
+  console.log = w('', 'log'); console.warn = w('aviso: ', 'warn'); console.error = w('erro: ', 'error');
 }
 
 const PORT = Number(process.env.TUCO_PORT) || 8770;
@@ -229,11 +244,42 @@ async function localCmd(c) {
     case 'bboxReset': return { ok: true, result: box.reset() };
     case 'oldBoxOff': return { ok: true, result: await system.disableOldBox() };
     case 'oldBox': return { ok: true, result: await system.oldBox() };
+    case 'debug': { const text = await debugReport(c.appVersion); return { ok: true, result: { text } }; }
+    case 'debugSave': {
+      const text = await debugReport(c.appVersion);
+      const r = system.saveReport(text);
+      return r ? { ok: true, result: { text, file: r } } : { ok: false, error: 'não consegui salvar o arquivo' };
+    }
     case 'bboxSim': // só no modo simulado: finge que a Arduino mandou esse estado
       if (!MOCK || !/^[01]{9}$/.test(String(c.bits))) return bad();
       boxWorker.simulate(String(c.bits)); return { ok: true };
     default: return bad();
   }
+}
+
+// ---------- relatório de diagnóstico (botão em Opções) ----------
+async function debugReport(appVersion) {
+  const probe = MOCK ? { probe: { mock: true } } : await media.call('probeCover', {}, 10000);
+  const m = mediaNow() || {};
+  const mediaInfo = Object.assign({}, m, { cover: m.cover ? `(${m.cover.length} caracteres base64)` : '(nenhuma)' });
+  const audioInfo = state.audio ? { master: state.audio.master, muted: state.audio.muted, apps: (state.audio.apps || []).map((x) => `${x.name} ${x.volume}%${x.muted ? ' mudo' : ''}${x.err ? ' erro: ' + x.err : ''} (${x.via || '?'})`) } : null;
+  const st = localStatus();
+  const sections = [
+    ['Tuco Desk', { app: appVersion || '?', node: process.version, windows: `${os.type()} ${os.release()} ${os.arch()}`, simulado: MOCK,
+      ligadoDesde: new Date(state.server.startedAt).toLocaleString('pt-BR'), agora: new Date().toLocaleString('pt-BR'),
+      log: logState.file || '(sem arquivo)', erroNoLog: logState.fileError || '(nenhum)', exe: process.env.TUCO_APP_EXE || '(fora do app)' }],
+    ['Celular', { conectados: st.clients, pareados: st.devices.map((d) => d.name), ips: st.ips.map((i) => `${i.name}: ${i.address}`), porta: st.port }],
+    ['Tocando agora', mediaInfo],
+    ['Teste da capa agora', probe.probe || probe],
+    ['Volume', audioInfo],
+    ['Microfone', state.mic],
+    ['Button box', { status: box.status, leitura: box.bits, ligada: box.config.enabled }],
+    ['GPU', state.gpu],
+    ['Equalizador', state.eq && { ligado: state.eq.enabled, preset: state.eq.preset, apo: state.eq.apo }],
+  ];
+  const fmt = (v) => JSON.stringify(v, null, 2);
+  return sections.map(([t, v]) => `=== ${t} ===\n${fmt(v)}`).join('\n\n') +
+    `\n\n=== Últimas linhas do log (${LOG_RING.length}) ===\n${LOG_RING.join('\n')}\n`;
 }
 
 // ---------- HTTP ----------
